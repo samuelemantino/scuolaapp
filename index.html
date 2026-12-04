@@ -1,0 +1,2908 @@
+<!DOCTYPE html>
+<html lang="it" class="">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5f5f7" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" id="meta-apple-status" />
+  <meta name="apple-mobile-web-app-title" content="School PWA" />
+  <meta name="description" content="Registro elettronico personale, moderno e intelligente per monitorare voti, medie ponderate, obiettivi, calendario e statistiche." />
+  <title>Personal School Dashboard</title>
+
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: [
+              'Inter',
+              '-apple-system',
+              'BlinkMacSystemFont',
+              '"SF Pro Display"',
+              '"SF Pro Text"',
+              'system-ui',
+              'sans-serif'
+            ]
+          },
+          colors: {
+            accent: {
+              DEFAULT: '#4f46e5',
+              light: '#6366f1',
+              dark: '#818cf8',
+              soft: 'rgba(79, 70, 229, 0.10)',
+              softDark: 'rgba(129, 140, 248, 0.14)'
+            }
+          },
+          boxShadow: {
+            'apple': '0 1px 3px rgba(0, 0, 0, 0.03), 0 8px 24px -6px rgba(0, 0, 0, 0.04)',
+            'apple-dark': '0 1px 3px rgba(0, 0, 0, 0.25), 0 10px 28px -8px rgba(0, 0, 0, 0.45)',
+            'float': '0 12px 32px -8px rgba(15, 23, 42, 0.12)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-canvas: #f5f5f7;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f0f0f3;
+      --text-primary: #111113;
+      --text-secondary: #52525b;
+      --text-muted: #8e8e93;
+      --border-hairline: rgba(17, 17, 19, 0.08);
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur-fast: 250ms;
+      --dur-med: 350ms;
+      --dur-slow: 450ms;
+    }
+
+    html.dark {
+      --bg-canvas: #0b0b0d;
+      --bg-surface: #151518;
+      --bg-subtle: #1e1e23;
+      --text-primary: #f5f5f7;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --border-hairline: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.14);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :root {
+        --dur-fast: 0ms;
+        --dur-med: 0ms;
+        --dur-slow: 0ms;
+      }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+      transition: background-color var(--dur-med) var(--ease-apple), color var(--dur-med) var(--ease-apple);
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .surface-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 20px;
+      transition: transform var(--dur-fast) var(--ease-apple),
+                  background-color var(--dur-med) var(--ease-apple),
+                  border-color var(--dur-med) var(--ease-apple),
+                  box-shadow var(--dur-fast) var(--ease-apple);
+    }
+
+    .surface-card-interactive:hover {
+      border-color: rgba(79, 70, 229, 0.24);
+    }
+
+    html.dark .surface-card-interactive:hover {
+      border-color: rgba(129, 140, 248, 0.30);
+    }
+
+    .surface-card-interactive:active {
+      transform: scale(0.99);
+    }
+
+    .subtle-pill {
+      background-color: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-hairline);
+      transition: all var(--dur-fast) var(--ease-apple);
+    }
+
+    .subtle-pill.active {
+      background-color: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .view-enter {
+      animation: fadeSlideUp var(--dur-med) var(--ease-apple) both;
+    }
+
+    /* Safe area utilities */
+    .safe-top {
+      padding-top: max(16px, env(safe-area-inset-top));
+    }
+
+    .safe-bottom-nav {
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+
+    .safe-main-bottom {
+      padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    }
+
+    @media (min-width: 1024px) {
+      .safe-main-bottom {
+        padding-bottom: 48px;
+      }
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(142, 142, 147, 0.28);
+      border-radius: 9999px;
+    }
+
+    /* Smooth SVG path transitions */
+    .chart-series-path {
+      transition: opacity var(--dur-slow) var(--ease-apple),
+                  stroke-width var(--dur-slow) var(--ease-apple),
+                  stroke-dashoffset var(--dur-slow) var(--ease-apple);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-500/20 selection:text-indigo-600 dark:selection:text-indigo-300">
+  <div id="app" class="min-h-screen flex flex-col lg:flex-row"></div>
+
+  <!-- Toast / Messaggio discreto (sostituisce alert/confirm) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Modal / Dialog container -->
+  <div id="modal-root" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/40 backdrop-blur-xs"></div>
+
+  <script>
+    /**
+     * PERSONAL SCHOOL DASHBOARD PWA
+     * Architettura modulare single-file in Vanilla JS con persistenza localStorage,
+     * calcolo medie ponderate, simulatore voti, calendario scolastico, statistiche reali,
+     * onboarding iniziale, esportazione/importazione JSON e supporto PWA offline.
+     */
+
+    // =========================================================================
+    // 1. CONFIGURAZIONE, COSTANTI E STATO INIZIALE
+    // =========================================================================
+    const STORAGE_KEY = 'psd_samu_state_v1';
+
+    const PERIODS = [
+      { id: 'settimana', label: 'Settimana', days: 7 },
+      { id: 'mese', label: 'Mese', days: 30 },
+      { id: 'ultimi_3_mesi', label: 'Ultimi 3 mesi', days: 90 },
+      { id: 'semestre', label: 'Semestre', days: 180 },
+      { id: 'anno_scolastico', label: 'Anno scolastico', days: 365 },
+      { id: 'tutto', label: 'Tutto il periodo', days: null }
+    ];
+
+    const GRADE_TYPES = [
+      { id: 'scritto', label: 'Scritto' },
+      { id: 'orale', label: 'Orale' },
+      { id: 'pratico', label: 'Pratico' },
+      { id: 'altro', label: 'Altro' }
+    ];
+
+    const EVENT_TYPES = [
+      { id: 'verifica', label: 'Verifica', color: '#4f46e5', darkColor: '#818cf8', badgeBg: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300' },
+      { id: 'interrogazione', label: 'Interrogazione', color: '#0284c7', darkColor: '#38bdf8', badgeBg: 'bg-sky-500/10 text-sky-700 dark:text-sky-300' },
+      { id: 'compito', label: 'Compito', color: '#059669', darkColor: '#34d399', badgeBg: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' },
+      { id: 'consegna', label: 'Consegna', color: '#d97706', darkColor: '#fbbf24', badgeBg: 'bg-amber-500/10 text-amber-700 dark:text-amber-300' },
+      { id: 'personale', label: 'Evento personale', color: '#64748b', darkColor: '#94a3b8', badgeBg: 'bg-slate-500/10 text-slate-700 dark:text-slate-300' }
+    ];
+
+    const PRIORITY_LEVELS = [
+      { id: 'bassa', label: 'Bassa' },
+      { id: 'media', label: 'Media' },
+      { id: 'alta', label: 'Alta' }
+    ];
+
+    const SUBJECT_PRESETS = [
+      { name: 'Matematica', target: 8.0 },
+      { name: 'Informatica', target: 9.0 },
+      { name: 'Sistemi e reti', target: 8.0 },
+      { name: 'Italiano', target: 8.0 },
+      { name: 'Inglese', target: 8.0 },
+      { name: 'Storia', target: 7.5 },
+      { name: 'Scienze motorie', target: 8.5 }
+    ];
+
+    function createDefaultState() {
+      return {
+        onboardingCompleted: false,
+        theme: 'system', // 'light' | 'dark' | 'system'
+        activeTab: 'home', // 'home' | 'materie' | 'calendario' | 'statistiche'
+        selectedSubjectId: null,
+        chartPeriod: 'tutto',
+        calendarView: 'mensile', // 'mensile' | 'settimanale' | 'agenda'
+        calendarAnchorDate: toDateInputString(new Date()),
+        settings: {
+          studentName: 'Samu',
+          schoolYear: getCurrentSchoolYearLabel(),
+          minGrade: 1,
+          maxGrade: 10,
+          defaultWeight: 1
+        },
+        subjects: [], // { id, name, targetGrade, note }
+        grades: [],   // { id, subjectId, value, weight, date, type, topic, description, comment }
+        events: []    // { id, title, subjectId, date, time, type, description, priority, completed }
+      };
+    }
+
+    let state = loadState();
+    let activeTooltip = null; // { chartKey, index, x, y, text, subtext }
+
+    // =========================================================================
+    // 2. GESTIONE PERSISTENZA, TEMA E PWA
+    // =========================================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = createDefaultState();
+        return {
+          ...def,
+          ...parsed,
+          settings: { ...def.settings, ...(parsed.settings || {}) },
+          subjects: Array.isArray(parsed.subjects) ? parsed.subjects : [],
+          grades: Array.isArray(parsed.grades) ? parsed.grades : [],
+          events: Array.isArray(parsed.events) ? parsed.events : []
+        };
+      } catch (err) {
+        console.error('Errore nel caricamento dei dati locali:', err);
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Errore nel salvataggio dei dati locali:', err);
+        showToast('Impossibile salvare nello spazio locale del dispositivo.', 'error');
+      }
+    }
+
+    function applyTheme() {
+      const html = document.documentElement;
+      const isSystemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const shouldBeDark = state.theme === 'dark' || (state.theme === 'system' && isSystemDark);
+
+      html.classList.toggle('dark', shouldBeDark);
+
+      const metaTheme = document.getElementById('meta-theme-color');
+      const metaApple = document.getElementById('meta-apple-status');
+      if (metaTheme) metaTheme.setAttribute('content', shouldBeDark ? '#0b0b0d' : '#f5f5f7');
+      if (metaApple) metaApple.setAttribute('content', shouldBeDark ? 'black-translucent' : 'default');
+    }
+
+    function setupPWA() {
+      try {
+        const manifest = {
+          name: 'Personal School Dashboard',
+          short_name: 'School PWA',
+          description: 'Registro elettronico personale per voti, medie ponderate, obiettivi, calendario e statistiche.',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#f5f5f7',
+          theme_color: '#4f46e5',
+          orientation: 'portrait-primary',
+          lang: 'it-IT',
+          icons: [
+            {
+              src: 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#4f46e5"/><path d="M148 334c38-72 76-112 108-112 32 0 46 68 78 68 22 0 40-26 56-56" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/><circle cx="390" cy="234" r="14" fill="#c7d2fe"/></svg>`),
+              sizes: '512x512',
+              type: 'image/svg+xml',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(blob);
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = manifestUrl;
+        document.head.appendChild(link);
+
+        // Service Worker per supporto offline (con gestione sicura in ambienti sandbox/preview)
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+          const swCode = `
+            const CACHE_NAME = 'psd-samu-cache-v1';
+            self.addEventListener('install', (event) => {
+              self.skipWaiting();
+              event.waitUntil(
+                caches.open(CACHE_NAME).then((cache) => cache.addAll(['./']).catch(() => {}))
+              );
+            });
+            self.addEventListener('activate', (event) => {
+              event.waitUntil(
+                caches.keys().then((keys) => Promise.all(
+                  keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+                ))
+              );
+              self.clients.claim();
+            });
+            self.addEventListener('fetch', (event) => {
+              if (event.request.method !== 'GET') return;
+              event.respondWith(
+                caches.match(event.request).then((cached) => {
+                  return cached || fetch(event.request).then((res) => {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
+                    return res;
+                  }).catch(() => cached);
+                })
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      } catch (err) {
+        // Fallback silenzioso in ambienti con restrizioni blob/worker
+      }
+    }
+
+    // =========================================================================
+    // 3. UTILITY DATE, NUMERI E CALCOLI SCOLASTICI
+    // =========================================================================
+    function uid() {
+      return 'id_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+    }
+
+    function toDateInputString(d) {
+      const date = d instanceof Date ? d : new Date(d);
+      if (isNaN(date.getTime())) return new Date().toISOString().slice(0, 10);
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseLocalDate(dateStr) {
+      if (!dateStr) return new Date();
+      const parts = String(dateStr).split('-');
+      if (parts.length === 3) {
+        return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0);
+      }
+      const d = new Date(dateStr);
+      return isNaN(d.getTime()) ? new Date() : d;
+    }
+
+    function formatItalianDate(dateStr) {
+      const d = parseLocalDate(dateStr);
+      return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+    }
+
+    function formatItalianFullDate(dateStr) {
+      const d = parseLocalDate(dateStr);
+      return d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long' });
+    }
+
+    function getCurrentSchoolYearLabel() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth() + 1;
+      if (month >= 9) {
+        return `${year}/${year + 1}`;
+      }
+      return `${year - 1}/${year}`;
+    }
+
+    function formatGrade(val) {
+      if (val === null || val === undefined || isNaN(val)) return '—';
+      return Number(val).toLocaleString('it-IT', {
+        minimumFractionDigits: Number.isInteger(Number(val)) ? 0 : 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatAvg(val) {
+      if (val === null || val === undefined || isNaN(val)) return '—';
+      return Number(val).toLocaleString('it-IT', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatDelta(val) {
+      if (val === null || val === undefined || isNaN(val)) return '—';
+      const num = Number(val);
+      const sign = num > 0 ? '+' : '';
+      return `${sign}${num.toLocaleString('it-IT', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      })}`;
+    }
+
+    /**
+     * Formula media ponderata: somma(voto * peso) / somma(pesi)
+     */
+    function calculateWeightedAverage(gradesList) {
+      if (!Array.isArray(gradesList) || gradesList.length === 0) return null;
+      let weightedSum = 0;
+      let totalWeight = 0;
+      for (const g of gradesList) {
+        const val = Number(g.value);
+        const weight = Number(g.weight);
+        if (!isNaN(val) && !isNaN(weight) && weight > 0) {
+          weightedSum += val * weight;
+          totalWeight += weight;
+        }
+      }
+      if (totalWeight <= 0) return null;
+      return weightedSum / totalWeight;
+    }
+
+    function getGradesSortedByDate(gradesList) {
+      return [...gradesList].sort((a, b) => {
+        const da = parseLocalDate(a.date).getTime();
+        const db = parseLocalDate(b.date).getTime();
+        return da - db;
+      });
+    }
+
+    function filterGradesByPeriod(gradesList, periodId) {
+      const period = PERIODS.find((p) => p.id === periodId) || PERIODS[PERIODS.length - 1];
+      if (!period.days) return getGradesSortedByDate(gradesList);
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - period.days);
+      cutoff.setHours(0, 0, 0, 0);
+      return getGradesSortedByDate(gradesList).filter((g) => parseLocalDate(g.date) >= cutoff);
+    }
+
+    /**
+     * Calcola serie temporale cumulativa della media ponderata per una lista di voti ordinati.
+     * Restituisce array di { date, label, avg, gradeValue, type, topic }
+     */
+    function buildCumulativeSeries(sortedGrades) {
+      if (!sortedGrades || sortedGrades.length === 0) return [];
+      const series = [];
+      let wSum = 0;
+      let pSum = 0;
+      for (const g of sortedGrades) {
+        const val = Number(g.value);
+        const w = Number(g.weight) > 0 ? Number(g.weight) : 1;
+        wSum += val * w;
+        pSum += w;
+        series.push({
+          id: g.id,
+          date: g.date,
+          label: formatItalianDate(g.date),
+          avg: wSum / pSum,
+          gradeValue: val,
+          weight: w,
+          type: g.type,
+          topic: g.topic || ''
+        });
+      }
+      return series;
+    }
+
+    /**
+     * Calcola il delta rispetto al periodo precedente (es. ultimi 7 giorni vs 7 giorni precedenti,
+     * oppure ultimi 30 giorni vs 30 giorni precedenti).
+     */
+    function calculatePeriodComparison(gradesList, daysWindow) {
+      const now = new Date();
+      const currentStart = new Date(now);
+      currentStart.setDate(now.getDate() - daysWindow);
+      currentStart.setHours(0, 0, 0, 0);
+
+      const prevStart = new Date(currentStart);
+      prevStart.setDate(currentStart.getDate() - daysWindow);
+
+      const currentGrades = gradesList.filter((g) => {
+        const d = parseLocalDate(g.date);
+        return d >= currentStart && d <= now;
+      });
+
+      const prevGrades = gradesList.filter((g) => {
+        const d = parseLocalDate(g.date);
+        return d >= prevStart && d < currentStart;
+      });
+
+      const currentAvg = calculateWeightedAverage(currentGrades);
+      const prevAvg = calculateWeightedAverage(prevGrades);
+
+      if (currentAvg === null || prevAvg === null) {
+        return { delta: null, currentAvg, prevAvg };
+      }
+
+      return {
+        delta: currentAvg - prevAvg,
+        currentAvg,
+        prevAvg
+      };
+    }
+
+    /**
+     * Simulatore voti futuri per raggiungere un voto obiettivo.
+     * Dati: somma pesata attuale (W_cur), somma pesi attuale (P_cur), obiettivo (T),
+     * numero N di valutazioni future, peso wFuture (può essere singolo numero o array di lunghezza N),
+     * voto massimo consentito (maxGrade).
+     */
+    function simulateTargetGrades(currentGrades, targetGrade, futureCount, futureWeights, maxGrade) {
+      const n = Math.max(1, Math.min(10, parseInt(futureCount, 10) || 1));
+      const target = Number(targetGrade);
+      const cap = Number(maxGrade) || 10;
+
+      let currentWeightedSum = 0;
+      let currentTotalWeight = 0;
+      for (const g of currentGrades) {
+        const v = Number(g.value);
+        const w = Number(g.weight) > 0 ? Number(g.weight) : 1;
+        if (!isNaN(v)) {
+          currentWeightedSum += v * w;
+          currentTotalWeight += w;
+        }
+      }
+
+      const weightsArr = Array.isArray(futureWeights)
+        ? futureWeights.map((w) => (Number(w) > 0 ? Number(w) : 1))
+        : Array.from({ length: n }, () => (Number(futureWeights) > 0 ? Number(futureWeights) : 1));
+
+      const futureTotalWeight = weightsArr.reduce((a, b) => a + b, 0);
+      const combinedWeight = currentTotalWeight + futureTotalWeight;
+
+      // Voto medio uniforme necessario nelle N verifiche future:
+      // (currentWeightedSum + requiredUniform * futureTotalWeight) / combinedWeight = target
+      const requiredUniform = (target * combinedWeight - currentWeightedSum) / futureTotalWeight;
+
+      const maxPossibleAvg = (currentWeightedSum + cap * futureTotalWeight) / combinedWeight;
+      const isReachable = requiredUniform <= cap + 1e-9;
+      const isAlreadyMet = currentTotalWeight > 0 && (currentWeightedSum / currentTotalWeight) >= target && requiredUniform <= (Number(state.settings.minGrade) || 1);
+
+      // Genera esempi concreti di combinazioni quando raggiungibile
+      const combinations = [];
+      if (isReachable) {
+        const minG = Number(state.settings.minGrade) || 1;
+        const clampedUniform = Math.max(minG, Math.min(cap, requiredUniform));
+
+        // Combinazione 1: voto costante / equilibrato
+        combinations.push({
+          title: n === 1 ? 'Voto necessario' : 'Distribuzione equilibrata',
+          subtitle: n === 1
+            ? `Serve almeno ${formatAvg(clampedUniform)} nella prossima verifica`
+            : `Circa ${formatAvg(clampedUniform)} su ciascuna delle ${n} verifiche`,
+          values: weightsArr.map(() => Number(clampedUniform.toFixed(2)))
+        });
+
+        // Combinazione 2: se n >= 2 e si punta al massimo sull'ultima verifica, quanto serve sulle precedenti
+        if (n >= 2) {
+          const lastW = weightsArr[n - 1];
+          const prevW = futureTotalWeight - lastW;
+          if (prevW > 0) {
+            const neededOnPrev = (target * combinedWeight - currentWeightedSum - cap * lastW) / prevW;
+            if (neededOnPrev >= minG && neededOnPrev <= cap) {
+              combinations.push({
+                title: `Chiudendo con ${formatGrade(cap)} all'ultima`,
+                subtitle: `Serve almeno ${formatAvg(neededOnPrev)} nelle prime ${n - 1}`,
+                values: [
+                  ...weightsArr.slice(0, -1).map(() => Number(neededOnPrev.toFixed(2))),
+                  Number(cap.toFixed(2))
+                ]
+              });
+            }
+          }
+        }
+
+        // Combinazione 3: progressione crescente (+0.5 a gradino) se fattibile
+        if (n >= 2) {
+          const step = 0.5;
+          // Media pesata di base con incrementi k_i * step
+          const offsets = weightsArr.map((_, idx) => idx * step);
+          const offsetWeightedSum = offsets.reduce((acc, off, idx) => acc + off * weightsArr[idx], 0);
+          const baseVal = (target * combinedWeight - currentWeightedSum - offsetWeightedSum) / futureTotalWeight;
+          const progVals = offsets.map((off) => baseVal + off);
+          if (progVals[0] >= minG && progVals[progVals.length - 1] <= cap) {
+            combinations.push({
+              title: 'In crescita graduale',
+              subtitle: `Progressione con passo +${formatGrade(step)}`,
+              values: progVals.map((v) => Number(v.toFixed(2)))
+            });
+          }
+        }
+      }
+
+      return {
+        n,
+        target,
+        currentAvg: currentTotalWeight > 0 ? currentWeightedSum / currentTotalWeight : null,
+        requiredUniform,
+        maxPossibleAvg,
+        isReachable,
+        isAlreadyMet,
+        combinations
+      };
+    }
+
+    // =========================================================================
+    // 4. TOAST E MODALI
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const el = document.createElement('div');
+      const accentDot = type === 'error'
+        ? 'bg-rose-500'
+        : type === 'success'
+        ? 'bg-emerald-500'
+        : 'bg-indigo-500';
+
+      el.className = 'pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/95 dark:bg-[#1c1c21]/95 backdrop-blur-md border border-black/10 dark:border-white/10 shadow-lg text-sm font-medium text-zinc-900 dark:text-zinc-100 view-enter';
+      el.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${accentDot} shrink-0"></span>
+        <span class="flex-1 leading-snug">${escapeHtml(message)}</span>
+      `;
+
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        el.style.transition = 'all 250ms ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3000);
+    }
+
+    function openModal(htmlContent, onMount) {
+      const root = document.getElementById('modal-root');
+      if (!root) return;
+      root.innerHTML = `
+        <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-white dark:bg-[#151518] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 view-enter" onclick="event.stopPropagation()">
+          ${htmlContent}
+        </div>
+      `;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+
+      root.onclick = () => closeModal();
+      if (typeof onMount === 'function') onMount();
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      if (!root) return;
+      root.classList.add('hidden');
+      root.classList.remove('flex');
+      root.innerHTML = '';
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 5. GRAFICO SVG MORBIDO CON CURVE SMOOTH E CONFRONTO PERIODI
+    // =========================================================================
+    /**
+     * Genera percorso SVG cubico smussato (Catmull-Rom -> Bezier) da punti [{x, y}]
+     */
+    function buildSmoothSvgPath(points) {
+      if (!points || points.length === 0) return '';
+      if (points.length === 1) {
+        return `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+      }
+      let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+      for (let i = 0; i < points.length - 1; i++) {
+        const p0 = points[i === 0 ? i : i - 1];
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const p3 = points[i + 2 < points.length ? i + 2 : i + 1];
+
+        const tension = 0.22;
+        const cp1x = p1.x + (p2.x - p0.x) * tension;
+        const cp1y = p1.y + (p2.y - p0.y) * tension;
+        const cp2x = p2.x - (p3.x - p1.x) * tension;
+        const cp2y = p2.y - (p3.y - p1.y) * tension;
+
+        d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+      }
+      return d;
+    }
+
+    /**
+     * Renderizza il grafico temporale principale con tutti i periodi visibili:
+     * - Periodo attivo: linea continua, spessore maggiore, colore accento
+     * - Altri periodi con dati: linea tratteggiata, opacità ~50%, in sottofondo
+     */
+    function renderMainTrendChart(gradesList, activePeriodId, chartKey = 'main') {
+      const minScale = Number(state.settings.minGrade) || 1;
+      const maxScale = Number(state.settings.maxGrade) || 10;
+
+      const seriesByPeriod = {};
+      let hasAnyData = false;
+      for (const p of PERIODS) {
+        const filtered = filterGradesByPeriod(gradesList, p.id);
+        const s = buildCumulativeSeries(filtered);
+        seriesByPeriod[p.id] = s;
+        if (s.length > 0) hasAnyData = true;
+      }
+
+      if (!hasAnyData) {
+        return `
+          <div class="h-60 flex flex-col items-center justify-center text-center px-6 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-dashed border-black/10 dark:border-white/10">
+            <p class="text-sm font-medium text-zinc-700 dark:text-zinc-300">Nessun voto registrato per tracciare l'andamento</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 max-w-xs">Aggiungi almeno un voto in una materia per visualizzare l'evoluzione della media ponderata nel tempo.</p>
+          </div>
+        `;
+      }
+
+      const width = 760;
+      const height = 250;
+      const padLeft = 38;
+      const padRight = 20;
+      const padTop = 20;
+      const padBottom = 32;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      // Calcola range verticale adattivo ma pulito
+      let allAvgs = [];
+      Object.values(seriesByPeriod).forEach((s) => s.forEach((pt) => allAvgs.push(pt.avg)));
+      let yMin = Math.floor((Math.min(...allAvgs) - 0.5) * 2) / 2;
+      let yMax = Math.ceil((Math.max(...allAvgs) + 0.5) * 2) / 2;
+      yMin = Math.max(minScale, yMin);
+      yMax = Math.min(maxScale, Math.max(yMax, yMin + 1));
+      if (yMax === yMin) yMax = Math.min(maxScale, yMin + 1);
+
+      const mapY = (val) => {
+        const ratio = (val - yMin) / (yMax - yMin);
+        const clamped = Math.max(0, Math.min(1, ratio));
+        return padTop + plotH - clamped * plotH;
+      };
+
+      const mapX = (idx, total) => {
+        if (total <= 1) return padLeft + plotW / 2;
+        return padLeft + (idx / (total - 1)) * plotW;
+      };
+
+      // Griglia orizzontale discreta (4 livelli)
+      const gridLines = [];
+      const steps = 4;
+      for (let i = 0; i <= steps; i++) {
+        const val = yMin + ((yMax - yMin) * i) / steps;
+        const y = mapY(val);
+        gridLines.push(`
+          <line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${width - padRight}" y2="${y.toFixed(1)}"
+                stroke="currentColor" class="text-zinc-200 dark:text-zinc-800" stroke-width="1" stroke-dasharray="2 4" />
+          <text x="${padLeft - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end"
+                class="fill-zinc-400 dark:fill-zinc-500 text-[11px] tabular-nums">${formatGrade(val.toFixed(1))}</text>
+        `);
+      }
+
+      // Costruisci tracce per tutti i periodi: prima quelli in sottofondo, poi l'attivo sopra
+      const backgroundPaths = [];
+      let activePoints = [];
+      let activeSeries = seriesByPeriod[activePeriodId] || [];
+
+      for (const p of PERIODS) {
+        const s = seriesByPeriod[p.id];
+        if (!s || s.length === 0) continue;
+        const pts = s.map((pt, idx) => ({
+          x: mapX(idx, s.length),
+          y: mapY(pt.avg),
+          data: pt
+        }));
+        const d = buildSmoothSvgPath(pts);
+
+        if (p.id === activePeriodId) {
+          activePoints = pts;
+        } else {
+          backgroundPaths.push(`
+            <path d="${d}" fill="none" stroke="currentColor"
+                  class="chart-series-path text-zinc-400 dark:text-zinc-500 opacity-50"
+                  stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
+                  stroke-dasharray="5 5" />
+          `);
+        }
+      }
+
+      const activePathD = buildSmoothSvgPath(activePoints);
+      const areaPathD = activePoints.length > 1
+        ? `${activePathD} L ${activePoints[activePoints.length - 1].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${activePoints[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`
+        : '';
+
+      const xLabels = activePoints.map((pt, idx) => {
+        const showLabel = activePoints.length <= 7 || idx === 0 || idx === activePoints.length - 1 || idx % Math.ceil(activePoints.length / 5) === 0;
+        if (!showLabel) return '';
+        return `<text x="${pt.x.toFixed(1)}" y="${height - 8}" text-anchor="middle" class="fill-zinc-400 dark:fill-zinc-500 text-[11px] tabular-nums">${escapeHtml(pt.data.label)}</text>`;
+      }).join('');
+
+      const pointCircles = activePoints.map((pt, idx) => {
+        const isSelected = activeTooltip && activeTooltip.chartKey === chartKey && activeTooltip.index === idx;
+        return `
+          <g class="cursor-pointer group" onclick="handleChartPointClick('${chartKey}', ${idx}, ${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})">
+            <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="14" fill="transparent" />
+            <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${isSelected ? '6' : '4'}"
+                    class="fill-white dark:fill-[#151518] stroke-indigo-600 dark:stroke-indigo-400 transition-all duration-200"
+                    stroke-width="${isSelected ? '3' : '2.2'}" />
+          </g>
+        `;
+      }).join('');
+
+      let tooltipHtml = '';
+      if (activeTooltip && activeTooltip.chartKey === chartKey && activePoints[activeTooltip.index]) {
+        const pt = activePoints[activeTooltip.index];
+        const leftPct = Math.max(14, Math.min(86, (pt.x / width) * 100));
+        const topPct = Math.max(14, Math.min(72, (pt.y / height) * 100));
+        tooltipHtml = `
+          <div style="left:${leftPct}%; top:${topPct}%;"
+               class="absolute -translate-x-1/2 -translate-y-full -mt-3 z-20 px-3 py-2 rounded-2xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 shadow-lg text-xs pointer-events-none whitespace-nowrap">
+            <div class="font-semibold tabular-nums">Media: ${formatAvg(pt.data.avg)}</div>
+            <div class="text-[11px] opacity-80 tabular-nums">${escapeHtml(pt.data.label)} · Voto ${formatGrade(pt.data.gradeValue)}${pt.data.topic ? ' · ' + escapeHtml(pt.data.topic) : ''}</div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="relative w-full select-none">
+          ${tooltipHtml}
+          <svg viewBox="0 0 ${width} ${height}" class="w-full h-56 sm:h-64 overflow-visible">
+            <defs>
+              <linearGradient id="grad-area-${chartKey}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#4f46e5" stop-opacity="0.14" />
+                <stop offset="100%" stop-color="#4f46e5" stop-opacity="0.0" />
+              </linearGradient>
+            </defs>
+            ${gridLines.join('')}
+            ${backgroundPaths.join('')}
+            ${areaPathD ? `<path d="${areaPathD}" fill="url(#grad-area-${chartKey})" class="transition-all duration-300" />` : ''}
+            ${activePathD ? `
+              <path d="${activePathD}" fill="none" stroke="currentColor"
+                    class="chart-series-path text-indigo-600 dark:text-indigo-400"
+                    stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" />
+            ` : ''}
+            ${xLabels}
+            ${pointCircles}
+          </svg>
+          <div class="flex items-center justify-between mt-1 px-1 text-[11px] text-zinc-400 dark:text-zinc-500">
+            <span>Tocca un punto per i dettagli · Tratteggio: altri periodi</span>
+            <span class="tabular-nums">${activeSeries.length} ${activeSeries.length === 1 ? 'rilevazione' : 'rilevazioni'}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function handleChartPointClick(chartKey, index, x, y) {
+      if (activeTooltip && activeTooltip.chartKey === chartKey && activeTooltip.index === index) {
+        activeTooltip = null;
+      } else {
+        activeTooltip = { chartKey, index, x, y };
+      }
+      render();
+    }
+
+    // =========================================================================
+    // 6. SCHERMATA ONBOARDING E IMPOSTAZIONI
+    // =========================================================================
+    function renderOnboarding() {
+      const presetNames = new Set(state.subjects.map((s) => s.name.toLowerCase()));
+
+      return `
+        <div class="min-h-screen flex items-center justify-center p-4 sm:p-8 bg-[#f5f5f7] dark:bg-[#0b0b0d]">
+          <div class="w-full max-w-2xl surface-card shadow-apple dark:shadow-apple-dark p-6 sm:p-8 view-enter">
+            <div class="flex items-center justify-between gap-4 mb-6">
+              <div>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 mb-2">
+                  Configurazione iniziale
+                </span>
+                <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Ciao Samu, iniziamo</h1>
+                <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                  Imposta l'anno scolastico, la scala dei voti e le materie con i relativi obiettivi. Potrai modificare tutto in qualsiasi momento.
+                </p>
+              </div>
+            </div>
+
+            <form id="onboarding-form" class="space-y-6">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">Anno scolastico</label>
+                  <input type="text" id="onb-school-year" value="${escapeHtml(state.settings.schoolYear)}"
+                         class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100/80 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40" required />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">Voto minimo</label>
+                  <input type="number" step="0.5" id="onb-min-grade" value="${state.settings.minGrade}"
+                         class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100/80 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500/40" required />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">Voto massimo</label>
+                  <input type="number" step="0.5" id="onb-max-grade" value="${state.settings.maxGrade}"
+                         class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100/80 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500/40" required />
+                </div>
+              </div>
+
+              <!-- Suggerimenti rapidi materie -->
+              <div>
+                <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Aggiungi rapidamente materie comuni</label>
+                <div class="flex flex-wrap gap-2">
+                  ${SUBJECT_PRESETS.map((p) => {
+                    const added = presetNames.has(p.name.toLowerCase());
+                    return `
+                      <button type="button" onclick="quickAddOnboardingSubject('${escapeHtml(p.name)}', ${p.target})"
+                              class="px-3 py-1.5 rounded-xl text-xs font-medium border transition ${
+                                added
+                                  ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-600 dark:text-indigo-400'
+                                  : 'bg-zinc-100/70 dark:bg-zinc-900 border-black/10 dark:border-white/10 text-zinc-700 dark:text-zinc-300 hover:border-indigo-500/40'
+                              }">
+                        ${added ? '✓ ' : '+ '}${escapeHtml(p.name)} (ob. ${formatGrade(p.target)})
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- Aggiungi materia personalizzata -->
+              <div class="p-4 rounded-2xl bg-zinc-100/70 dark:bg-zinc-900/70 border border-black/5 dark:border-white/5 space-y-3">
+                <div class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Nuova materia</div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <input type="text" id="onb-new-subj-name" placeholder="Nome materia (es. Fisica)"
+                         class="sm:col-span-7 px-3.5 py-2 rounded-xl bg-white dark:bg-[#151518] border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+                  <input type="number" step="0.25" id="onb-new-subj-target" placeholder="Obiettivo" value="8"
+                         class="sm:col-span-3 px-3.5 py-2 rounded-xl bg-white dark:bg-[#151518] border border-black/10 dark:border-white/10 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+                  <button type="button" onclick="addOnboardingCustomSubject()"
+                          class="sm:col-span-2 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition">
+                    Aggiungi
+                  </button>
+                </div>
+
+                <!-- Lista materie configurate -->
+                <div id="onb-subjects-list" class="space-y-2 pt-2">
+                  ${state.subjects.length === 0
+                    ? `<p class="text-xs text-zinc-500 dark:text-zinc-400 py-2">Nessuna materia ancora inserita. Seleziona un suggerimento sopra o aggiungi la tua prima materia.</p>`
+                    : state.subjects.map((subj) => `
+                      <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#151518] border border-black/5 dark:border-white/5">
+                        <span class="text-sm font-medium">${escapeHtml(subj.name)}</span>
+                        <div class="flex items-center gap-2">
+                          <span class="text-xs text-zinc-500">Obiettivo:</span>
+                          <input type="number" step="0.25" value="${subj.targetGrade}"
+                                 onchange="updateSubjectTarget('${subj.id}', this.value)"
+                                 class="w-16 px-2 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-xs font-semibold tabular-nums text-center" />
+                          <button type="button" onclick="removeSubject('${subj.id}', true)"
+                                  class="p-1.5 text-zinc-400 hover:text-rose-500 rounded-lg transition" title="Rimuovi">
+                            ✕
+                          </button>
+                        </div>
+                      </div>
+                    `).join('')
+                  }
+                </div>
+              </div>
+
+              <!-- Opzione inserimento primo voto rapido durante onboarding -->
+              ${state.subjects.length > 0 ? `
+                <div class="p-4 rounded-2xl bg-zinc-100/70 dark:bg-zinc-900/70 border border-black/5 dark:border-white/5 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Vuoi già inserire un primo voto? (Opzionale)</span>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <select id="onb-first-grade-subj" class="px-3 py-2 rounded-xl bg-white dark:bg-[#151518] border border-black/10 dark:border-white/10 text-sm">
+                      ${state.subjects.map((s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('')}
+                    </select>
+                    <input type="number" step="0.25" id="onb-first-grade-val" placeholder="Voto (es. 8.5)"
+                           class="px-3 py-2 rounded-xl bg-white dark:bg-[#151518] border border-black/10 dark:border-white/10 text-sm tabular-nums" />
+                    <input type="number" step="0.25" id="onb-first-grade-weight" placeholder="Peso (es. 1)" value="1"
+                           class="px-3 py-2 rounded-xl bg-white dark:bg-[#151518] border border-black/10 dark:border-white/10 text-sm tabular-nums" />
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
+                <button type="button" onclick="triggerImportBackup()"
+                        class="px-4 py-2.5 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition">
+                  Importa backup JSON
+                </button>
+                <button type="submit"
+                        class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-sm transition">
+                  Completa configurazione
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindOnboardingEvents() {
+      const form = document.getElementById('onboarding-form');
+      if (!form) return;
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        state.settings.schoolYear = document.getElementById('onb-school-year').value.trim() || getCurrentSchoolYearLabel();
+        state.settings.minGrade = Number(document.getElementById('onb-min-grade').value) || 1;
+        state.settings.maxGrade = Number(document.getElementById('onb-max-grade').value) || 10;
+
+        const subjSelect = document.getElementById('onb-first-grade-subj');
+        const gradeInput = document.getElementById('onb-first-grade-val');
+        const weightInput = document.getElementById('onb-first-grade-weight');
+
+        if (subjSelect && gradeInput && gradeInput.value !== '') {
+          const val = Number(gradeInput.value);
+          const weight = Number(weightInput?.value) > 0 ? Number(weightInput.value) : 1;
+          if (!isNaN(val)) {
+            state.grades.push({
+              id: uid(),
+              subjectId: subjSelect.value,
+              value: val,
+              weight,
+              date: toDateInputString(new Date()),
+              type: 'scritto',
+              topic: 'Valutazione iniziale',
+              description: '',
+              comment: ''
+            });
+          }
+        }
+
+        state.onboardingCompleted = true;
+        saveState();
+        showToast('Configurazione salvata. Benvenuto nella tua dashboard!', 'success');
+        render();
+      };
+    }
+
+    function quickAddOnboardingSubject(name, target) {
+      const exists = state.subjects.some((s) => s.name.toLowerCase() === name.toLowerCase());
+      if (exists) return;
+      state.subjects.push({
+        id: uid(),
+        name,
+        targetGrade: Number(target) || 8,
+        note: ''
+      });
+      saveState();
+      render();
+    }
+
+    function addOnboardingCustomSubject() {
+      const nameEl = document.getElementById('onb-new-subj-name');
+      const targetEl = document.getElementById('onb-new-subj-target');
+      const name = nameEl?.value.trim();
+      const target = Number(targetEl?.value);
+      if (!name) {
+        showToast('Inserisci il nome della materia.', 'error');
+        return;
+      }
+      state.subjects.push({
+        id: uid(),
+        name,
+        targetGrade: isNaN(target) ? 8 : target,
+        note: ''
+      });
+      saveState();
+      render();
+    }
+
+    function openSettingsModal() {
+      openModal(`
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <h2 class="text-lg font-semibold tracking-tight">Impostazioni e Backup</h2>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">Anno scolastico, scala valutazioni, aspetto e dati locali</p>
+          </div>
+          <button onclick="closeModal()" class="p-2 rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">✕</button>
+        </div>
+
+        <form id="settings-form" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Nome visualizzato</label>
+              <input type="text" id="set-name" value="${escapeHtml(state.settings.studentName)}"
+                     class="w-full px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Anno scolastico</label>
+              <input type="text" id="set-school-year" value="${escapeHtml(state.settings.schoolYear)}"
+                     class="w-full px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Scala minima</label>
+              <input type="number" step="0.5" id="set-min" value="${state.settings.minGrade}"
+                     class="w-full px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Scala massima</label>
+              <input type="number" step="0.5" id="set-max" value="${state.settings.maxGrade}"
+                     class="w-full px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm tabular-nums" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">Tema interfaccia</label>
+            <div class="grid grid-cols-3 gap-2">
+              ${['light', 'dark', 'system'].map((t) => `
+                <button type="button" data-theme-choice="${t}"
+                        onclick="selectThemeInModal('${t}')"
+                        class="py-2 px-3 rounded-xl text-xs font-medium border transition ${
+                          state.theme === t
+                            ? 'bg-indigo-600 text-white border-indigo-600'
+                            : 'bg-zinc-100 dark:bg-zinc-900 border-black/10 dark:border-white/10 text-zinc-700 dark:text-zinc-300'
+                        }">
+                  ${t === 'light' ? 'Chiaro' : t === 'dark' ? 'Scuro' : 'Sistema'}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-black/5 dark:border-white/5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="exportBackupJson()"
+                      class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200/80 dark:hover:bg-zinc-800 transition">
+                Esporta JSON
+              </button>
+              <button type="button" onclick="triggerImportBackup()"
+                      class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200/80 dark:hover:bg-zinc-800 transition">
+                Importa JSON
+              </button>
+            </div>
+            <button type="button" onclick="confirmResetAllData()"
+                    class="px-3 py-2 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition">
+              Azzera dati
+            </button>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">Annulla</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Salva</button>
+          </div>
+        </form>
+      `, () => {
+        document.getElementById('settings-form').onsubmit = (e) => {
+          e.preventDefault();
+          state.settings.studentName = document.getElementById('set-name').value.trim() || 'Samu';
+          state.settings.schoolYear = document.getElementById('set-school-year').value.trim() || getCurrentSchoolYearLabel();
+          state.settings.minGrade = Number(document.getElementById('set-min').value) || 1;
+          state.settings.maxGrade = Number(document.getElementById('set-max').value) || 10;
+          saveState();
+          applyTheme();
+          closeModal();
+          showToast('Impostazioni aggiornate.', 'success');
+          render();
+        };
+      });
+    }
+
+    function selectThemeInModal(themeChoice) {
+      state.theme = themeChoice;
+      saveState();
+      applyTheme();
+      openSettingsModal();
+    }
+
+    function exportBackupJson() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        app: 'Personal School Dashboard PWA',
+        data: state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `school-dashboard-backup-${toDateInputString(new Date())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON esportato.', 'success');
+    }
+
+    function triggerImportBackup() {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'application/json,.json';
+      input.onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(String(ev.target.result));
+            const incoming = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+            if (!Array.isArray(incoming.subjects) || !Array.isArray(incoming.grades)) {
+              throw new Error('Struttura backup non valida');
+            }
+            const base = createDefaultState();
+            state = {
+              ...base,
+              ...incoming,
+              onboardingCompleted: true,
+              settings: { ...base.settings, ...(incoming.settings || {}) },
+              subjects: incoming.subjects,
+              grades: incoming.grades,
+              events: Array.isArray(incoming.events) ? incoming.events : []
+            };
+            saveState();
+            applyTheme();
+            closeModal();
+            showToast('Backup importato con successo.', 'success');
+            render();
+          } catch (err) {
+            showToast('File di backup non valido o corrotto.', 'error');
+          }
+        };
+        reader.readAsText(file);
+      };
+      input.click();
+    }
+
+    function confirmResetAllData() {
+      openModal(`
+        <div class="space-y-4">
+          <h3 class="text-lg font-semibold">Vuoi azzerare tutti i dati?</h3>
+          <p class="text-sm text-zinc-500 dark:text-zinc-400">
+            Verranno eliminati materie, voti ed eventi salvati su questo dispositivo. Ti consigliamo di esportare un backup JSON prima di procedere.
+          </p>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="openSettingsModal()" class="px-4 py-2 rounded-xl text-sm bg-zinc-100 dark:bg-zinc-800">Indietro</button>
+            <button onclick="executeResetAllData()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white">Conferma azzeramento</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function executeResetAllData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = createDefaultState();
+      activeTooltip = null;
+      applyTheme();
+      closeModal();
+      showToast('Dati azzerati.', 'info');
+      render();
+    }
+
+    // =========================================================================
+    // 7. SCHERMATA 1: HOME
+    // =========================================================================
+    function renderHomeView() {
+      const studentName = (state.settings.studentName || 'Samu').toLowerCase();
+      const generalAvg = calculateWeightedAverage(state.grades);
+      const totalGrades = state.grades.length;
+      const totalSubjects = state.subjects.length;
+
+      const weekComp = calculatePeriodComparison(state.grades, 7);
+      const monthComp = calculatePeriodComparison(state.grades, 30);
+
+      // Calcola medie per materia
+      const subjectStats = state.subjects.map((subj) => {
+        const sGrades = state.grades.filter((g) => g.subjectId === subj.id);
+        const avg = calculateWeightedAverage(sGrades);
+        const target = Number(subj.targetGrade);
+        const diff = avg !== null && !isNaN(target) ? avg - target : null;
+        return { subject: subj, avg, count: sGrades.length, diff };
+      }).filter((item) => item.avg !== null);
+
+      const highestSubjects = [...subjectStats].sort((a, b) => b.avg - a.avg).slice(0, 3);
+      const attentionSubjects = [...subjectStats]
+        .sort((a, b) => {
+          // Priorità a chi è sotto obiettivo o ha media più bassa
+          const aScore = a.diff !== null ? a.diff : a.avg - 6;
+          const bScore = b.diff !== null ? b.diff : b.avg - 6;
+          return aScore - bScore;
+        })
+        .slice(0, 3);
+
+      const latestGrades = [...state.grades]
+        .sort((a, b) => parseLocalDate(b.date).getTime() - parseLocalDate(a.date).getTime())
+        .slice(0, 4);
+
+      const todayStr = toDateInputString(new Date());
+      const upcomingEvents = [...state.events]
+        .filter((ev) => !ev.completed && ev.date >= todayStr)
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .slice(0, 4);
+
+      return `
+        <div class="space-y-6 view-enter">
+          <!-- Intestazione saluto -->
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">ciao ${escapeHtml(studentName)}!</h1>
+              <p class="text-sm sm:text-base text-zinc-500 dark:text-zinc-400 mt-0.5">ecco il tuo andamento generale</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-medium px-3 py-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-300 tabular-nums">
+                A.S. ${escapeHtml(state.settings.schoolYear)}
+              </span>
+              <button onclick="openGradeModal()"
+                      class="px-4 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium shadow-sm transition">
+                + Nuovo voto
+              </button>
+            </div>
+          </div>
+
+          <!-- Card riepilogo generale -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-4 sm:p-5 col-span-2 sm:col-span-1">
+              <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Media ponderata</div>
+              <div class="text-2xl sm:text-3xl font-semibold tracking-tight mt-1.5 tabular-nums text-indigo-600 dark:text-indigo-400">
+                ${formatAvg(generalAvg)}
+              </div>
+              <div class="text-[11px] text-zinc-400 mt-1">Scala ${formatGrade(state.settings.minGrade)}–${formatGrade(state.settings.maxGrade)}</div>
+            </div>
+
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-4 sm:p-5">
+              <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Voti totali</div>
+              <div class="text-2xl sm:text-3xl font-semibold tracking-tight mt-1.5 tabular-nums">${totalGrades}</div>
+              <div class="text-[11px] text-zinc-400 mt-1">${totalGrades === 1 ? 'valutazione' : 'valutazioni'}</div>
+            </div>
+
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-4 sm:p-5">
+              <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Materie</div>
+              <div class="text-2xl sm:text-3xl font-semibold tracking-tight mt-1.5 tabular-nums">${totalSubjects}</div>
+              <div class="text-[11px] text-zinc-400 mt-1">${totalSubjects === 1 ? 'materia attiva' : 'materie attive'}</div>
+            </div>
+
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-4 sm:p-5">
+              <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Vs settimana prec.</div>
+              <div class="text-xl sm:text-2xl font-semibold tracking-tight mt-1.5 tabular-nums ${
+                weekComp.delta === null
+                  ? 'text-zinc-400'
+                  : weekComp.delta >= 0
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-rose-600 dark:text-rose-400'
+              }">
+                ${formatDelta(weekComp.delta)}
+              </div>
+              <div class="text-[11px] text-zinc-400 mt-1">
+                ${weekComp.delta === null ? 'Dati insufficienti' : 'Ultimi 7 giorni'}
+              </div>
+            </div>
+
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-4 sm:p-5 col-span-2 sm:col-span-1">
+              <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Vs mese prec.</div>
+              <div class="text-xl sm:text-2xl font-semibold tracking-tight mt-1.5 tabular-nums ${
+                monthComp.delta === null
+                  ? 'text-zinc-400'
+                  : monthComp.delta >= 0
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-rose-600 dark:text-rose-400'
+              }">
+                ${formatDelta(monthComp.delta)}
+              </div>
+              <div class="text-[11px] text-zinc-400 mt-1">
+                ${monthComp.delta === null ? 'Dati insufficienti' : 'Ultimi 30 giorni'}
+              </div>
+            </div>
+          </div>
+
+          <!-- Grafico principale andamento temporale -->
+          <div class="surface-card shadow-apple dark:shadow-apple-dark p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold tracking-tight">Evoluzione della media ponderata</h2>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400">Andamento cumulativo calcolato dai pesi delle singole valutazioni</p>
+              </div>
+              <div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+                ${PERIODS.map((p) => `
+                  <button onclick="setChartPeriod('${p.id}')"
+                          class="subtle-pill px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap ${
+                            state.chartPeriod === p.id ? 'active' : ''
+                          }">
+                    ${escapeHtml(p.label)}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            ${renderMainTrendChart(state.grades, state.chartPeriod, 'home_main')}
+          </div>
+
+          <!-- Sezioni informative sottostanti -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+            <!-- Materie con media più alta e maggiore attenzione -->
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-5 sm:p-6 space-y-5">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-sm font-semibold tracking-tight">Materie con media più alta</h3>
+                  <button onclick="navigateTab('materie')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">Tutte</button>
+                </div>
+                ${highestSubjects.length === 0
+                  ? `<p class="text-xs text-zinc-500 dark:text-zinc-400 py-2">Inserisci qualche voto per vedere le materie con media più alta.</p>`
+                  : `<div class="space-y-2.5">
+                      ${highestSubjects.map((item) => `
+                        <button onclick="openSubjectDetail('${item.subject.id}')"
+                                class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900/70 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition text-left">
+                          <div>
+                            <div class="text-sm font-medium">${escapeHtml(item.subject.name)}</div>
+                            <div class="text-[11px] text-zinc-400">Obiettivo ${formatGrade(item.subject.targetGrade)}</div>
+                          </div>
+                          <div class="text-right tabular-nums">
+                            <span class="text-sm font-semibold text-emerald-600 dark:text-emerald-400">${formatAvg(item.avg)}</span>
+                          </div>
+                        </button>
+                      `).join('')}
+                    </div>`
+                }
+              </div>
+
+              <div class="pt-4 border-t border-black/5 dark:border-white/5">
+                <h3 class="text-sm font-semibold tracking-tight mb-3">Maggiore attenzione</h3>
+                ${attentionSubjects.length === 0
+                  ? `<p class="text-xs text-zinc-500 dark:text-zinc-400 py-2">Nessuna materia richiede attenzione al momento.</p>`
+                  : `<div class="space-y-2.5">
+                      ${attentionSubjects.map((item) => {
+                        const gapText = item.diff !== null
+                          ? (item.diff < 0 ? `${formatDelta(item.diff)} dall'obiettivo` : `+${formatAvg(item.diff)} sull'obiettivo`)
+                          : '';
+                        return `
+                          <button onclick="openSubjectDetail('${item.subject.id}')"
+                                  class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900/70 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition text-left">
+                            <div>
+                              <div class="text-sm font-medium">${escapeHtml(item.subject.name)}</div>
+                              <div class="text-[11px] text-zinc-400 tabular-nums">${gapText}</div>
+                            </div>
+                            <div class="text-sm font-semibold tabular-nums ${
+                              item.diff !== null && item.diff < 0
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : 'text-zinc-700 dark:text-zinc-200'
+                            }">${formatAvg(item.avg)}</div>
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>`
+                }
+              </div>
+            </div>
+
+            <!-- Ultimi voti inseriti e prossime verifiche -->
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-5 sm:p-6 space-y-5">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-sm font-semibold tracking-tight">Ultimi voti inseriti</h3>
+                  <span class="text-xs text-zinc-400">Recenti</span>
+                </div>
+                ${latestGrades.length === 0
+                  ? `<p class="text-xs text-zinc-500 dark:text-zinc-400 py-2">Non ci sono ancora voti registrati.</p>`
+                  : `<div class="space-y-2.5">
+                      ${latestGrades.map((g) => {
+                        const subj = state.subjects.find((s) => s.id === g.subjectId);
+                        return `
+                          <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900/70">
+                            <div class="min-w-0 pr-2">
+                              <div class="text-sm font-medium truncate">${escapeHtml(subj ? subj.name : 'Materia')}</div>
+                              <div class="text-[11px] text-zinc-400 truncate">
+                                ${formatItalianDate(g.date)} · ${escapeHtml(g.type)}${g.topic ? ' · ' + escapeHtml(g.topic) : ''}
+                              </div>
+                            </div>
+                            <div class="text-right shrink-0 tabular-nums">
+                              <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-sm font-semibold bg-white dark:bg-zinc-800 border border-black/5 dark:border-white/10">
+                                ${formatGrade(g.value)}
+                              </span>
+                              <div class="text-[10px] text-zinc-400 mt-0.5">peso ${formatGrade(g.weight)}</div>
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>`
+                }
+              </div>
+
+              <div class="pt-4 border-t border-black/5 dark:border-white/5">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-sm font-semibold tracking-tight">Prossime verifiche e impegni</h3>
+                  <button onclick="navigateTab('calendario')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">Calendario</button>
+                </div>
+                ${upcomingEvents.length === 0
+                  ? `<p class="text-xs text-zinc-500 dark:text-zinc-400 py-2">Nessun impegno futuro in programma.</p>`
+                  : `<div class="space-y-2.5">
+                      ${upcomingEvents.map((ev) => {
+                        const subj = state.subjects.find((s) => s.id === ev.subjectId);
+                        const typeObj = EVENT_TYPES.find((t) => t.id === ev.type) || EVENT_TYPES[4];
+                        return `
+                          <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900/70">
+                            <div class="min-w-0 pr-2">
+                              <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full shrink-0" style="background:${typeObj.color}"></span>
+                                <span class="text-sm font-medium truncate">${escapeHtml(ev.title)}</span>
+                              </div>
+                              <div class="text-[11px] text-zinc-400 mt-0.5 pl-4">
+                                ${formatItalianFullDate(ev.date)}${ev.time ? ' · ' + escapeHtml(ev.time) : ''}${subj ? ' · ' + escapeHtml(subj.name) : ''}
+                              </div>
+                            </div>
+                            <span class="text-[11px] font-medium px-2 py-0.5 rounded-lg shrink-0 ${typeObj.badgeBg}">${escapeHtml(typeObj.label)}</span>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>`
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setChartPeriod(periodId) {
+      state.chartPeriod = periodId;
+      activeTooltip = null;
+      saveState();
+      render();
+    }
+
+    // =========================================================================
+    // 8. SCHERMATA 2: MATERIE, DETTAGLIO MATERIA E SIMULATORE VOTI
+    // =========================================================================
+    function renderMaterieView() {
+      if (state.selectedSubjectId) {
+        const subj = state.subjects.find((s) => s.id === state.selectedSubjectId);
+        if (subj) {
+          return renderSubjectDetailView(subj);
+        }
+        state.selectedSubjectId = null;
+      }
+
+      return `
+        <div class="space-y-6 view-enter">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Materie</h1>
+              <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Medie ponderate, obiettivi personali e simulazione voti</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="openSubjectModal()"
+                      class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium shadow-sm transition">
+                + Nuova materia
+              </button>
+            </div>
+          </div>
+
+          ${state.subjects.length === 0 ? `
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-8 text-center space-y-3">
+              <p class="text-base font-medium">Nessuna materia configurata</p>
+              <p class="text-sm text-zinc-500 dark:text-zinc-400 max-w-md mx-auto">
+                Aggiungi le materie del tuo piano di studi e imposta per ciascuna il voto obiettivo che desideri raggiungere.
+              </p>
+              <button onclick="openSubjectModal()" class="mt-2 px-5 py-2.5 rounded-2xl bg-indigo-600 text-white text-sm font-medium">
+                Aggiungi prima materia
+              </button>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              ${state.subjects.map((subj) => {
+                const sGrades = getGradesSortedByDate(state.grades.filter((g) => g.subjectId === subj.id));
+                const avg = calculateWeightedAverage(sGrades);
+                const target = Number(subj.targetGrade);
+                const diff = avg !== null && !isNaN(target) ? avg - target : null;
+
+                // Andamento recente: confronto ultimo voto con media precedente
+                let trendLabel = 'Nessun dato';
+                let trendClass = 'text-zinc-400';
+                if (sGrades.length >= 2) {
+                  const prevAvg = calculateWeightedAverage(sGrades.slice(0, -1));
+                  const deltaRecent = avg - prevAvg;
+                  trendLabel = `${formatDelta(deltaRecent)} ultimo voto`;
+                  trendClass = deltaRecent >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+                } else if (sGrades.length === 1) {
+                  trendLabel = '1 valutazione';
+                }
+
+                const maxScale = Number(state.settings.maxGrade) || 10;
+                const progressPct = avg !== null && target > 0
+                  ? Math.max(0, Math.min(100, (avg / target) * 100))
+                  : 0;
+
+                return `
+                  <div onclick="openSubjectDetail('${subj.id}')"
+                       class="surface-card surface-card-interactive shadow-apple dark:shadow-apple-dark p-5 cursor-pointer flex flex-col justify-between gap-4">
+                    <div class="flex items-start justify-between gap-3">
+                      <div>
+                        <h3 class="text-base font-semibold tracking-tight">${escapeHtml(subj.name)}</h3>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 tabular-nums">
+                          Obiettivo: <span class="font-medium text-zinc-700 dark:text-zinc-300">${formatGrade(target)}</span> · ${sGrades.length} ${sGrades.length === 1 ? 'voto' : 'voti'}
+                        </p>
+                      </div>
+                      <div class="text-right tabular-nums">
+                        <div class="text-2xl font-semibold tracking-tight ${avg !== null ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-400'}">
+                          ${formatAvg(avg)}
+                        </div>
+                        <div class="text-[11px] font-medium ${trendClass}">${escapeHtml(trendLabel)}</div>
+                      </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                      <div class="flex items-center justify-between text-xs tabular-nums">
+                        <span class="${
+                          diff === null
+                            ? 'text-zinc-400'
+                            : diff >= 0
+                            ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                            : 'text-amber-600 dark:text-amber-400 font-medium'
+                        }">
+                          ${
+                            diff === null
+                              ? 'In attesa di voti'
+                              : diff >= 0
+                              ? `Obiettivo superato (+${formatAvg(diff)})`
+                              : `Mancano ${formatAvg(Math.abs(diff))} all'obiettivo`
+                          }
+                        </span>
+                        ${avg !== null ? `<span class="text-zinc-400">${Math.round(progressPct)}%</span>` : ''}
+                      </div>
+                      <div class="w-full h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                        <div class="h-full rounded-full transition-all duration-300 ${
+                          diff !== null && diff >= 0 ? 'bg-emerald-500' : 'bg-indigo-600 dark:bg-indigo-400'
+                        }" style="width: ${avg !== null ? progressPct : 0}%"></div>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function openSubjectDetail(subjectId) {
+      state.selectedSubjectId = subjectId;
+      state.activeTab = 'materie';
+      activeTooltip = null;
+      saveState();
+      render();
+    }
+
+    function backToSubjectsList() {
+      state.selectedSubjectId = null;
+      activeTooltip = null;
+      saveState();
+      render();
+    }
+
+    function renderSubjectDetailView(subj) {
+      const sGrades = getGradesSortedByDate(state.grades.filter((g) => g.subjectId === subj.id));
+      const avg = calculateWeightedAverage(sGrades);
+      const target = Number(subj.targetGrade);
+      const diff = avg !== null && !isNaN(target) ? avg - target : null;
+      const progressPct = avg !== null && target > 0 ? Math.max(0, Math.min(100, (avg / target) * 100)) : 0;
+
+      const weekComp = calculatePeriodComparison(sGrades, 7);
+      const monthComp = calculatePeriodComparison(sGrades, 30);
+
+      const todayStr = toDateInputString(new Date());
+      const subjEvents = state.events
+        .filter((ev) => ev.subjectId === subj.id && !ev.completed && ev.date >= todayStr)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      return `
+        <div class="space-y-6 view-enter">
+          <!-- Top bar dettaglio -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <button onclick="backToSubjectsList()"
+                      class="px-3.5 py-2 rounded-2xl bg-white dark:bg-[#151518] border border-black/10 dark:border-white/10 text-xs sm:text-sm font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 transition">
+                ← Materie
+              </button>
+              <div>
+                <h1 class="text-xl sm:text-2xl font-semibold tracking-tight">${escapeHtml(subj.name)}</h1>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400">Dettaglio materia, voti, simulatore e note</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="openSubjectModal('${subj.id}')"
+                      class="px-3.5 py-2 rounded-2xl bg-zinc-100 dark:bg-zinc-900 text-xs sm:text-sm font-medium hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition">
+                Modifica materia
+              </button>
+              <button onclick="openGradeModal(null, '${subj.id}')"
+                      class="px-4 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium shadow-sm transition">
+                + Aggiungi voto
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Materia -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-4 sm:p-5">
+              <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Media ponderata</div>
+              <div class="text-2xl sm:text-3xl font-semibold tracking-tight mt-1 tabular-nums text-indigo-600 dark:text-indigo-400">
+                ${formatAvg(avg)}
+              </div>
+              <div class="text-[11px] text-zinc-400 mt-1">${sGrades.length} ${sGrades.length === 1 ? 'valutazione' : 'valutazioni'}</div>
+            </div>
+
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-4 sm:p-5">
+              <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Voto obiettivo</div>
+              <div class="text-2xl sm:text-3xl font-semibold tracking-tight mt-1 tabular-nums">${formatGrade(target)}</div>
+              <div class="text-[11px] text-zinc-400 mt-1 tabular-nums">${avg !== null ? `Progresso ${Math.round(progressPct)}%` : 'Impostato'}</div>
+            </div>
+
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-4 sm:p-5">
+              <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Distanza dall'obiettivo</div>
+              <div class="text-xl sm:text-2xl font-semibold tracking-tight mt-1 tabular-nums ${
+                diff === null
+                  ? 'text-zinc-400'
+                  : diff >= 0
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-amber-600 dark:text-amber-400'
+              }">
+                ${diff === null ? '—' : formatDelta(diff)}
+              </div>
+              <div class="text-[11px] text-zinc-400 mt-1">
+                ${diff === null ? 'Nessun voto' : diff >= 0 ? 'Obiettivo raggiunto' : `Mancano ${formatAvg(Math.abs(diff))} pt`}
+              </div>
+            </div>
+
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-4 sm:p-5">
+              <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Confronto periodi</div>
+              <div class="text-sm font-semibold mt-1.5 tabular-nums">
+                Sett.: <span class="${weekComp.delta === null ? 'text-zinc-400' : weekComp.delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${formatDelta(weekComp.delta)}</span>
+              </div>
+              <div class="text-sm font-semibold mt-0.5 tabular-nums">
+                Mese: <span class="${monthComp.delta === null ? 'text-zinc-400' : monthComp.delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${formatDelta(monthComp.delta)}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Grafico andamento della materia -->
+          <div class="surface-card shadow-apple dark:shadow-apple-dark p-5 sm:p-6 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-semibold tracking-tight">Andamento temporale di ${escapeHtml(subj.name)}</h2>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400">Evoluzione della media ponderata nella materia</p>
+              </div>
+            </div>
+            ${renderMainTrendChart(sGrades, 'tutto', 'subj_' + subj.id)}
+          </div>
+
+          <!-- Simulatore dei voti -->
+          <div class="surface-card shadow-apple dark:shadow-apple-dark p-5 sm:p-6 space-y-4">
+            <div>
+              <h2 class="text-base sm:text-lg font-semibold tracking-tight">Simulatore dei voti per l'obiettivo (${formatGrade(target)})</h2>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                Calcola quali voti servono nelle prossime valutazioni tenendo conto dei pesi e della scala massima (${formatGrade(state.settings.maxGrade)}).
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Prossime verifiche</label>
+                <select id="sim-count" onchange="recalculateSimulator('${subj.id}')"
+                        class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm">
+                  <option value="1">1 prossima verifica</option>
+                  <option value="2">2 prossime verifiche</option>
+                  <option value="3">3 prossime verifiche</option>
+                  <option value="4">4 valutazioni (personalizzato)</option>
+                  <option value="5">5 valutazioni (personalizzato)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Peso singola verifica futura</label>
+                <input type="number" step="0.25" min="0.25" id="sim-weight" value="${state.settings.defaultWeight || 1}"
+                       oninput="recalculateSimulator('${subj.id}')"
+                       class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Obiettivo simulato</label>
+                <input type="number" step="0.25" id="sim-target" value="${target}"
+                       oninput="recalculateSimulator('${subj.id}')"
+                       class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm tabular-nums" />
+              </div>
+            </div>
+
+            <div id="simulator-output" class="pt-1"></div>
+          </div>
+
+          <!-- Lista voti registrati -->
+          <div class="surface-card shadow-apple dark:shadow-apple-dark p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-semibold tracking-tight">Voti registrati (${sGrades.length})</h2>
+              <button onclick="openGradeModal(null, '${subj.id}')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">+ Aggiungi</button>
+            </div>
+
+            ${sGrades.length === 0
+              ? `<p class="text-sm text-zinc-500 dark:text-zinc-400 py-4 text-center">Nessun voto registrato per questa materia.</p>`
+              : `<div class="divide-y divide-black/5 dark:divide-white/5">
+                  ${[...sGrades].reverse().map((g) => `
+                    <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div class="space-y-1">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                          <span class="text-lg font-semibold tabular-nums text-indigo-600 dark:text-indigo-400">${formatGrade(g.value)}</span>
+                          <span class="text-xs px-2 py-0.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-medium">${escapeHtml(g.type)}</span>
+                          <span class="text-xs text-zinc-400 tabular-nums">Peso ${formatGrade(g.weight)}</span>
+                          <span class="text-xs text-zinc-400 tabular-nums">${formatItalianFullDate(g.date)}</span>
+                        </div>
+                        ${g.topic ? `<div class="text-sm font-medium">${escapeHtml(g.topic)}</div>` : ''}
+                        ${g.description ? `<div class="text-xs text-zinc-500 dark:text-zinc-400">${escapeHtml(g.description)}</div>` : ''}
+                        ${g.comment ? `<div class="text-xs italic text-zinc-500 dark:text-zinc-400">"${escapeHtml(g.comment)}"</div>` : ''}
+                      </div>
+                      <div class="flex items-center gap-2 self-end sm:self-center">
+                        <button onclick="openGradeModal('${g.id}', '${subj.id}')"
+                                class="px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition">
+                          Modifica
+                        </button>
+                        <button onclick="deleteGrade('${g.id}')"
+                                class="px-3 py-1.5 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition">
+                          Elimina
+                        </button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>`
+            }
+          </div>
+
+          <!-- Commento personale e prossime verifiche della materia -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-5 space-y-3">
+              <h3 class="text-sm font-semibold tracking-tight">Commento personale sulla materia</h3>
+              <textarea id="subj-personal-note" rows="3" placeholder="Scrivi qui appunti sul metodo di studio o osservazioni..."
+                        class="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-100/80 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40">${escapeHtml(subj.note || '')}</textarea>
+              <div class="flex justify-end">
+                <button onclick="saveSubjectNote('${subj.id}')"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+                  Salva commento
+                </button>
+              </div>
+            </div>
+
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold tracking-tight">Prossime verifiche e impegni</h3>
+                <button onclick="openEventModal(null, '${subj.id}')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">+ Evento</button>
+              </div>
+              ${subjEvents.length === 0
+                ? `<p class="text-xs text-zinc-500 dark:text-zinc-400 py-3">Nessun impegno programmato per ${escapeHtml(subj.name)}.</p>`
+                : `<div class="space-y-2">
+                    ${subjEvents.map((ev) => `
+                      <div class="px-3.5 py-2.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900/70 flex items-center justify-between">
+                        <div>
+                          <div class="text-sm font-medium">${escapeHtml(ev.title)}</div>
+                          <div class="text-xs text-zinc-400">${formatItalianFullDate(ev.date)}${ev.time ? ' · ' + escapeHtml(ev.time) : ''}</div>
+                        </div>
+                        <span class="text-xs font-medium text-zinc-500">${escapeHtml(ev.type)}</span>
+                      </div>
+                    `).join('')}
+                  </div>`
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function recalculateSimulator(subjectId) {
+      const subj = state.subjects.find((s) => s.id === subjectId);
+      const out = document.getElementById('simulator-output');
+      if (!subj || !out) return;
+
+      const sGrades = state.grades.filter((g) => g.subjectId === subjectId);
+      const count = Number(document.getElementById('sim-count')?.value) || 1;
+      const weight = Number(document.getElementById('sim-weight')?.value) || 1;
+      const simTarget = Number(document.getElementById('sim-target')?.value) || Number(subj.targetGrade) || 8;
+      const maxGrade = Number(state.settings.maxGrade) || 10;
+
+      const res = simulateTargetGrades(sGrades, simTarget, count, weight, maxGrade);
+
+      if (!res.isReachable) {
+        out.innerHTML = `
+          <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 space-y-1">
+            <div class="text-sm font-semibold">Obiettivo non raggiungibile con questi vincoli</div>
+            <p class="text-xs opacity-90 tabular-nums">
+              Anche ottenendo il voto massimo (${formatGrade(maxGrade)}) in ${count} ${count === 1 ? 'verifica' : 'verifiche'} con peso ${formatGrade(weight)}, la media massima raggiungibile sarebbe ${formatAvg(res.maxPossibleAvg)} (sotto l'obiettivo ${formatGrade(simTarget)}). Prova ad aumentare il numero di verifiche o il peso.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      out.innerHTML = `
+        <div class="space-y-3">
+          ${res.isAlreadyMet ? `
+            <div class="px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+              Stai già raggiungendo o superando l'obiettivo ${formatGrade(simTarget)} con i voti attuali.
+            </div>
+          ` : ''}
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            ${res.combinations.map((c) => `
+              <div class="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900/80 border border-black/5 dark:border-white/5 space-y-2">
+                <div class="text-xs font-semibold text-zinc-800 dark:text-zinc-200">${escapeHtml(c.title)}</div>
+                <div class="text-[11px] text-zinc-500 dark:text-zinc-400">${escapeHtml(c.subtitle)}</div>
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  ${c.values.map((v) => `
+                    <span class="px-2.5 py-1 rounded-xl text-xs font-semibold tabular-nums bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                      ${formatGrade(v)}
+                    </span>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function saveSubjectNote(subjectId) {
+      const subj = state.subjects.find((s) => s.id === subjectId);
+      const ta = document.getElementById('subj-personal-note');
+      if (!subj || !ta) return;
+      subj.note = ta.value;
+      saveState();
+      showToast('Commento salvato.', 'success');
+    }
+
+    function updateSubjectTarget(subjectId, newTarget) {
+      const subj = state.subjects.find((s) => s.id === subjectId);
+      if (!subj) return;
+      const val = Number(newTarget);
+      if (!isNaN(val)) {
+        subj.targetGrade = val;
+        saveState();
+      }
+    }
+
+    function openSubjectModal(subjectId = null) {
+      const existing = subjectId ? state.subjects.find((s) => s.id === subjectId) : null;
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-semibold">${existing ? 'Modifica materia' : 'Nuova materia'}</h2>
+          <button onclick="closeModal()" class="p-2 rounded-xl text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800">✕</button>
+        </div>
+        <form id="subject-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Nome materia</label>
+            <input type="text" id="subj-name-input" value="${existing ? escapeHtml(existing.name) : ''}" required
+                   placeholder="Es. Matematica, Informatica..."
+                   class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Voto obiettivo</label>
+            <input type="number" step="0.25" id="subj-target-input" value="${existing ? existing.targetGrade : 8}" required
+                   class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm tabular-nums" />
+          </div>
+          <div class="flex items-center justify-between pt-2">
+            ${existing ? `
+              <button type="button" onclick="removeSubject('${existing.id}', false)"
+                      class="px-3.5 py-2 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition">
+                Elimina materia
+              </button>
+            ` : '<div></div>'}
+            <div class="flex gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm text-zinc-500">Annulla</button>
+              <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white">Salva</button>
+            </div>
+          </div>
+        </form>
+      `, () => {
+        document.getElementById('subject-form').onsubmit = (e) => {
+          e.preventDefault();
+          const name = document.getElementById('subj-name-input').value.trim();
+          const targetGrade = Number(document.getElementById('subj-target-input').value);
+          if (!name) return;
+
+          if (existing) {
+            existing.name = name;
+            existing.targetGrade = isNaN(targetGrade) ? existing.targetGrade : targetGrade;
+            showToast('Materia aggiornata.', 'success');
+          } else {
+            state.subjects.push({
+              id: uid(),
+              name,
+              targetGrade: isNaN(targetGrade) ? 8 : targetGrade,
+              note: ''
+            });
+            showToast('Materia aggiunta.', 'success');
+          }
+          saveState();
+          closeModal();
+          render();
+        };
+      });
+    }
+
+    function removeSubject(subjectId, stayInOnboarding = false) {
+      state.subjects = state.subjects.filter((s) => s.id !== subjectId);
+      state.grades = state.grades.filter((g) => g.subjectId !== subjectId);
+      state.events = state.events.filter((ev) => ev.subjectId !== subjectId);
+      if (state.selectedSubjectId === subjectId) {
+        state.selectedSubjectId = null;
+      }
+      saveState();
+      if (!stayInOnboarding) closeModal();
+      showToast('Materia rimossa.', 'info');
+      render();
+    }
+
+    function openGradeModal(gradeId = null, preselectedSubjectId = null) {
+      if (state.subjects.length === 0) {
+        showToast('Aggiungi prima almeno una materia.', 'error');
+        return;
+      }
+      const existing = gradeId ? state.grades.find((g) => g.id === gradeId) : null;
+      const defaultSubj = existing?.subjectId || preselectedSubjectId || state.subjects[0].id;
+
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-semibold">${existing ? 'Modifica valutazione' : 'Nuova valutazione'}</h2>
+          <button onclick="closeModal()" class="p-2 rounded-xl text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800">✕</button>
+        </div>
+        <form id="grade-form" class="space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Materia</label>
+              <select id="grade-subj" class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm">
+                ${state.subjects.map((s) => `<option value="${s.id}" ${s.id === defaultSubj ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Data</label>
+              <input type="date" id="grade-date" value="${existing ? existing.date : toDateInputString(new Date())}" required
+                     class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm tabular-nums" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Voto</label>
+              <input type="number" step="0.25" id="grade-val" value="${existing ? existing.value : ''}" required placeholder="Es. 7.5"
+                     class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Peso</label>
+              <input type="number" step="0.25" min="0.1" id="grade-weight" value="${existing ? existing.weight : (state.settings.defaultWeight || 1)}" required
+                     class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Tipologia</label>
+              <select id="grade-type" class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm">
+                ${GRADE_TYPES.map((t) => `<option value="${t.id}" ${(existing?.type || 'scritto') === t.id ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Argomento della verifica</label>
+            <input type="text" id="grade-topic" value="${existing ? escapeHtml(existing.topic || '') : ''}" placeholder="Es. Equazioni, Puntatori, Reti TCP/IP..."
+                   class="w-full px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Descrizione (facoltativa)</label>
+            <input type="text" id="grade-desc" value="${existing ? escapeHtml(existing.description || '') : ''}" placeholder="Dettagli aggiuntivi"
+                   class="w-full px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Commento personale (facoltativo)</label>
+            <input type="text" id="grade-comment" value="${existing ? escapeHtml(existing.comment || '') : ''}" placeholder="Come è andata o cosa migliorare"
+                   class="w-full px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm" />
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm text-zinc-500">Annulla</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white">Salva voto</button>
+          </div>
+        </form>
+      `, () => {
+        document.getElementById('grade-form').onsubmit = (e) => {
+          e.preventDefault();
+          const subjectId = document.getElementById('grade-subj').value;
+          const date = document.getElementById('grade-date').value;
+          const value = Number(document.getElementById('grade-val').value);
+          const weight = Number(document.getElementById('grade-weight').value);
+          const type = document.getElementById('grade-type').value;
+          const topic = document.getElementById('grade-topic').value.trim();
+          const description = document.getElementById('grade-desc').value.trim();
+          const comment = document.getElementById('grade-comment').value.trim();
+
+          if (isNaN(value) || isNaN(weight) || weight <= 0) {
+            showToast('Inserisci un voto e un peso validi.', 'error');
+            return;
+          }
+
+          if (existing) {
+            existing.subjectId = subjectId;
+            existing.date = date;
+            existing.value = value;
+            existing.weight = weight;
+            existing.type = type;
+            existing.topic = topic;
+            existing.description = description;
+            existing.comment = comment;
+            showToast('Valutazione aggiornata.', 'success');
+          } else {
+            state.grades.push({
+              id: uid(),
+              subjectId,
+              date,
+              value,
+              weight,
+              type,
+              topic,
+              description,
+              comment
+            });
+            showToast('Voto registrato.', 'success');
+          }
+
+          saveState();
+          closeModal();
+          render();
+        };
+      });
+    }
+
+    function deleteGrade(gradeId) {
+      state.grades = state.grades.filter((g) => g.id !== gradeId);
+      saveState();
+      showToast('Voto eliminato.', 'info');
+      render();
+    }
+
+    // =========================================================================
+    // 9. SCHERMATA 3: CALENDARIO SCOLASTICO (MENSILE, SETTIMANALE, AGENDA)
+    // =========================================================================
+    function renderCalendarioView() {
+      const view = state.calendarView || 'mensile';
+      const anchor = parseLocalDate(state.calendarAnchorDate);
+      const monthTitle = anchor.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+
+      return `
+        <div class="space-y-6 view-enter">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight capitalize">${escapeHtml(monthTitle)}</h1>
+              <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Verifiche, interrogazioni, compiti, consegne ed eventi</p>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <div class="flex items-center bg-zinc-100 dark:bg-zinc-900 p-1 rounded-2xl border border-black/5 dark:border-white/5">
+                ${['mensile', 'settimanale', 'agenda'].map((v) => `
+                  <button onclick="setCalendarView('${v}')"
+                          class="px-3 py-1.5 rounded-xl text-xs font-medium capitalize transition ${
+                            view === v
+                              ? 'bg-white dark:bg-[#151518] text-zinc-900 dark:text-white shadow-xs'
+                              : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
+                          }">
+                    ${v}
+                  </button>
+                `).join('')}
+              </div>
+
+              <button onclick="openEventModal()"
+                      class="px-4 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium shadow-sm transition">
+                + Nuovo impegno
+              </button>
+            </div>
+          </div>
+
+          <!-- Navigazione data -->
+          <div class="flex items-center justify-between surface-card px-4 py-3">
+            <button onclick="shiftCalendarDate(-1)" class="px-3 py-1.5 rounded-xl text-xs font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">
+              ← Precedente
+            </button>
+            <button onclick="resetCalendarToday()" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 transition">
+              Oggi
+            </button>
+            <button onclick="shiftCalendarDate(1)" class="px-3 py-1.5 rounded-xl text-xs font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">
+              Successivo →
+            </button>
+          </div>
+
+          <!-- Legenda tipologie -->
+          <div class="flex flex-wrap gap-2">
+            ${EVENT_TYPES.map((t) => `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${t.badgeBg}">
+                <span class="w-2 h-2 rounded-full" style="background:${t.color}"></span>
+                ${escapeHtml(t.label)}
+              </span>
+            `).join('')}
+          </div>
+
+          ${view === 'mensile' ? renderMonthGrid(anchor) : view === 'settimanale' ? renderWeekGrid(anchor) : renderAgendaList()}
+        </div>
+      `;
+    }
+
+    function renderMonthGrid(anchorDate) {
+      const year = anchorDate.getFullYear();
+      const month = anchorDate.getMonth();
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+
+      // Lunedì = 0 ... Domenica = 6
+      const startWeekday = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = lastDay.getDate();
+      const todayStr = toDateInputString(new Date());
+
+      const cells = [];
+      for (let i = 0; i < startWeekday; i++) {
+        cells.push(`<div class="min-h-24 p-2 rounded-2xl bg-black/[0.015] dark:bg-white/[0.015]"></div>`);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dStr = toDateInputString(new Date(year, month, day));
+        const dayEvents = state.events.filter((e) => e.date === dStr);
+        const isToday = dStr === todayStr;
+
+        cells.push(`
+          <div onclick="openEventModal(null, null, '${dStr}')"
+               class="min-h-24 sm:min-h-28 p-2 rounded-2xl border transition cursor-pointer flex flex-col gap-1 ${
+                 isToday
+                   ? 'bg-indigo-500/[0.05] border-indigo-500/40'
+                   : 'bg-white dark:bg-[#151518] border-black/5 dark:border-white/5 hover:border-indigo-500/30'
+               }">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold tabular-nums ${
+                isToday ? 'px-2 py-0.5 rounded-full bg-indigo-600 text-white' : 'text-zinc-600 dark:text-zinc-300'
+              }">${day}</span>
+            </div>
+            <div class="space-y-1 mt-0.5 overflow-hidden">
+              ${dayEvents.slice(0, 3).map((ev) => {
+                const t = EVENT_TYPES.find((item) => item.id === ev.type) || EVENT_TYPES[4];
+                return `
+                  <div onclick="event.stopPropagation(); openEventModal('${ev.id}')"
+                       class="px-2 py-0.5 rounded-lg text-[11px] font-medium truncate ${t.badgeBg} ${ev.completed ? 'line-through opacity-55' : ''}">
+                    ${escapeHtml(ev.title)}
+                  </div>
+                `;
+              }).join('')}
+              ${dayEvents.length > 3 ? `<div class="text-[10px] text-zinc-400 pl-1">+${dayEvents.length - 3} altri</div>` : ''}
+            </div>
+          </div>
+        `);
+      }
+
+      return `
+        <div class="surface-card shadow-apple dark:shadow-apple-dark p-3 sm:p-4">
+          <div class="grid grid-cols-7 gap-1.5 mb-2 text-center text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+            <div>Lun</div><div>Mar</div><div>Mer</div><div>Gio</div><div>Ven</div><div>Sab</div><div>Dom</div>
+          </div>
+          <div class="grid grid-cols-7 gap-1.5">
+            ${cells.join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWeekGrid(anchorDate) {
+      const dow = (anchorDate.getDay() + 6) % 7;
+      const monday = new Date(anchorDate);
+      monday.setDate(anchorDate.getDate() - dow);
+      const todayStr = toDateInputString(new Date());
+
+      const daysHtml = [];
+      for (let i = 0; i < 7; i++) {
+        const cur = new Date(monday);
+        cur.setDate(monday.getDate() + i);
+        const dStr = toDateInputString(cur);
+        const dayEvents = state.events.filter((e) => e.date === dStr);
+        const isToday = dStr === todayStr;
+
+        daysHtml.push(`
+          <div class="surface-card p-4 space-y-3 ${isToday ? 'ring-1 ring-indigo-500/40' : ''}">
+            <div class="flex items-center justify-between border-b border-black/5 dark:border-white/5 pb-2">
+              <div>
+                <div class="text-xs font-semibold uppercase text-zinc-400">${cur.toLocaleDateString('it-IT', { weekday: 'long' })}</div>
+                <div class="text-sm font-semibold tabular-nums">${cur.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}</div>
+              </div>
+              <button onclick="openEventModal(null, null, '${dStr}')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400">+ Aggiungi</button>
+            </div>
+            ${dayEvents.length === 0
+              ? `<p class="text-xs text-zinc-400">Nessun impegno</p>`
+              : `<div class="space-y-2">
+                  ${dayEvents.map((ev) => renderEventRowCard(ev)).join('')}
+                </div>`
+            }
+          </div>
+        `);
+      }
+
+      return `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">${daysHtml.join('')}</div>`;
+    }
+
+    function renderAgendaList() {
+      const sorted = [...state.events].sort((a, b) => a.date.localeCompare(b.date));
+      if (sorted.length === 0) {
+        return `
+          <div class="surface-card shadow-apple dark:shadow-apple-dark p-8 text-center space-y-2">
+            <p class="text-sm font-medium">Nessun evento in agenda</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">Aggiungi verifiche, interrogazioni, compiti o scadenze per organizzarli in ordine cronologico.</p>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-2.5">
+          ${sorted.map((ev) => renderEventRowCard(ev)).join('')}
+        </div>
+      `;
+    }
+
+    function renderEventRowCard(ev) {
+      const subj = state.subjects.find((s) => s.id === ev.subjectId);
+      const t = EVENT_TYPES.find((item) => item.id === ev.type) || EVENT_TYPES[4];
+      return `
+        <div class="surface-card p-3.5 flex items-start sm:items-center justify-between gap-3 ${ev.completed ? 'opacity-60' : ''}">
+          <div class="flex items-start gap-3 min-w-0">
+            <button onclick="toggleEventCompleted('${ev.id}')"
+                    class="mt-0.5 w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition ${
+                      ev.completed
+                        ? 'bg-emerald-500 border-emerald-500 text-white text-xs'
+                        : 'border-zinc-300 dark:border-zinc-600 hover:border-indigo-500'
+                    }" title="Segna come completato">
+              ${ev.completed ? '✓' : ''}
+            </button>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm font-semibold ${ev.completed ? 'line-through' : ''}">${escapeHtml(ev.title)}</span>
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-lg ${t.badgeBg}">${escapeHtml(t.label)}</span>
+                ${ev.priority === 'alta' ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400">Priorità alta</span>` : ''}
+              </div>
+              <div class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 tabular-nums">
+                ${formatItalianFullDate(ev.date)}${ev.time ? ' · ' + escapeHtml(ev.time) : ''}${subj ? ' · ' + escapeHtml(subj.name) : ''}
+              </div>
+              ${ev.description ? `<div class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">${escapeHtml(ev.description)}</div>` : ''}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="openEventModal('${ev.id}')" class="px-2.5 py-1.5 rounded-xl text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">Modifica</button>
+            <button onclick="deleteEvent('${ev.id}')" class="px-2.5 py-1.5 rounded-xl text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition">Elimina</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function setCalendarView(v) {
+      state.calendarView = v;
+      saveState();
+      render();
+    }
+
+    function shiftCalendarDate(direction) {
+      const cur = parseLocalDate(state.calendarAnchorDate);
+      if (state.calendarView === 'settimanale') {
+        cur.setDate(cur.getDate() + direction * 7);
+      } else {
+        cur.setMonth(cur.getMonth() + direction);
+      }
+      state.calendarAnchorDate = toDateInputString(cur);
+      saveState();
+      render();
+    }
+
+    function resetCalendarToday() {
+      state.calendarAnchorDate = toDateInputString(new Date());
+      saveState();
+      render();
+    }
+
+    function toggleEventCompleted(eventId) {
+      const ev = state.events.find((e) => e.id === eventId);
+      if (!ev) return;
+      ev.completed = !ev.completed;
+      saveState();
+      render();
+    }
+
+    function deleteEvent(eventId) {
+      state.events = state.events.filter((e) => e.id !== eventId);
+      saveState();
+      showToast('Evento eliminato.', 'info');
+      render();
+    }
+
+    function openEventModal(eventId = null, preselectedSubjectId = null, preselectedDate = null) {
+      const existing = eventId ? state.events.find((e) => e.id === eventId) : null;
+      const defaultDate = existing?.date || preselectedDate || state.calendarAnchorDate || toDateInputString(new Date());
+
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-semibold">${existing ? 'Modifica impegno' : 'Nuovo impegno'}</h2>
+          <button onclick="closeModal()" class="p-2 rounded-xl text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800">✕</button>
+        </div>
+        <form id="event-form" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Titolo</label>
+            <input type="text" id="ev-title" value="${existing ? escapeHtml(existing.title) : ''}" required placeholder="Es. Verifica di analisi, Interrogazione storia..."
+                   class="w-full px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Tipologia</label>
+              <select id="ev-type" class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm">
+                ${EVENT_TYPES.map((t) => `<option value="${t.id}" ${(existing?.type || 'verifica') === t.id ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Materia (facoltativa)</label>
+              <select id="ev-subj" class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm">
+                <option value="">Nessuna materia / Generale</option>
+                ${state.subjects.map((s) => `<option value="${s.id}" ${(existing?.subjectId || preselectedSubjectId) === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Data</label>
+              <input type="date" id="ev-date" value="${defaultDate}" required
+                     class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Orario (facoltativo)</label>
+              <input type="time" id="ev-time" value="${existing?.time || ''}"
+                     class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Priorità</label>
+              <select id="ev-priority" class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm">
+                ${PRIORITY_LEVELS.map((p) => `<option value="${p.id}" ${(existing?.priority || 'media') === p.id ? 'selected' : ''}>${escapeHtml(p.label)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Descrizione</label>
+            <textarea id="ev-desc" rows="2" placeholder="Argomenti da ripassare, note o consegna..."
+                      class="w-full px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm">${existing ? escapeHtml(existing.description || '') : ''}</textarea>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm text-zinc-500">Annulla</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white">Salva</button>
+          </div>
+        </form>
+      `, () => {
+        document.getElementById('event-form').onsubmit = (e) => {
+          e.preventDefault();
+          const title = document.getElementById('ev-title').value.trim();
+          const type = document.getElementById('ev-type').value;
+          const subjectId = document.getElementById('ev-subj').value || null;
+          const date = document.getElementById('ev-date').value;
+          const time = document.getElementById('ev-time').value;
+          const priority = document.getElementById('ev-priority').value;
+          const description = document.getElementById('ev-desc').value.trim();
+
+          if (!title || !date) return;
+
+          if (existing) {
+            existing.title = title;
+            existing.type = type;
+            existing.subjectId = subjectId;
+            existing.date = date;
+            existing.time = time;
+            existing.priority = priority;
+            existing.description = description;
+            showToast('Impegno aggiornato.', 'success');
+          } else {
+            state.events.push({
+              id: uid(),
+              title,
+              type,
+              subjectId,
+              date,
+              time,
+              priority,
+              description,
+              completed: false
+            });
+            showToast('Impegno aggiunto al calendario.', 'success');
+          }
+
+          saveState();
+          closeModal();
+          render();
+        };
+      });
+    }
+
+    // =========================================================================
+    // 10. SCHERMATA 4: STATISTICHE REALI E ANALISI RENDIMENTO
+    // =========================================================================
+    function renderStatisticheView() {
+      if (state.grades.length === 0) {
+        return `
+          <div class="space-y-6 view-enter">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Statistiche</h1>
+              <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Analisi calcolata esclusivamente sui tuoi voti registrati</p>
+            </div>
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-8 text-center space-y-2">
+              <p class="text-base font-medium">Nessun dato statistico disponibile</p>
+              <p class="text-sm text-zinc-500 dark:text-zinc-400 max-w-md mx-auto">
+                Per visualizzare andamento generale, confronto tra materie, miglioramenti e distribuzione dei voti, registra almeno una valutazione nella sezione Materie.
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      const weekComp = calculatePeriodComparison(state.grades, 7);
+      const monthComp = calculatePeriodComparison(state.grades, 30);
+
+      // Calcolo progresso per ciascuna materia (differenza tra media finale e primo voto o media precedente)
+      const perSubjectAnalysis = state.subjects.map((subj) => {
+        const sGrades = getGradesSortedByDate(state.grades.filter((g) => g.subjectId === subj.id));
+        const avg = calculateWeightedAverage(sGrades);
+        const firstVal = sGrades.length > 0 ? Number(sGrades[0].value) : null;
+        const progress = avg !== null && firstVal !== null && sGrades.length >= 2 ? avg - firstVal : null;
+        const targetGap = avg !== null ? avg - Number(subj.targetGrade) : null;
+        return {
+          subject: subj,
+          gradesCount: sGrades.length,
+          avg,
+          progress,
+          targetGap
+        };
+      }).filter((x) => x.avg !== null);
+
+      const bestImproved = [...perSubjectAnalysis]
+        .filter((x) => x.progress !== null)
+        .sort((a, b) => b.progress - a.progress)[0] || null;
+
+      const mostAttention = [...perSubjectAnalysis]
+        .sort((a, b) => {
+          const ga = a.targetGap !== null ? a.targetGap : a.avg - 6;
+          const gb = b.targetGap !== null ? b.targetGap : b.avg - 6;
+          return ga - gb;
+        })[0] || null;
+
+      // Distribuzione voti arrotondati all'intero più vicino
+      const minG = Math.floor(Number(state.settings.minGrade) || 1);
+      const maxG = Math.ceil(Number(state.settings.maxGrade) || 10);
+      const buckets = [];
+      for (let v = minG; v <= maxG; v++) {
+        const count = state.grades.filter((g) => Math.round(Number(g.value)) === v).length;
+        buckets.push({ label: String(v), count });
+      }
+      const maxBucketCount = Math.max(1, ...buckets.map((b) => b.count));
+
+      return `
+        <div class="space-y-6 view-enter">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Statistiche</h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Analisi oggettiva del rendimento basata sui dati inseriti</p>
+          </div>
+
+          <!-- Miglioramenti e highlights -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-5">
+              <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Miglioramento settimanale</div>
+              <div class="text-2xl font-semibold mt-1.5 tabular-nums ${
+                weekComp.delta === null ? 'text-zinc-400' : weekComp.delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+              }">${formatDelta(weekComp.delta)}</div>
+              <div class="text-[11px] text-zinc-400 mt-1">${weekComp.delta === null ? 'Servono voti in 2 settimane' : 'Ultime 7 gg vs 7 gg prec.'}</div>
+            </div>
+
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-5">
+              <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Miglioramento mensile</div>
+              <div class="text-2xl font-semibold mt-1.5 tabular-nums ${
+                monthComp.delta === null ? 'text-zinc-400' : monthComp.delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+              }">${formatDelta(monthComp.delta)}</div>
+              <div class="text-[11px] text-zinc-400 mt-1">${monthComp.delta === null ? 'Servono voti in 2 mesi' : 'Ultimi 30 gg vs 30 gg prec.'}</div>
+            </div>
+
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-5">
+              <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Miglior progresso</div>
+              <div class="text-base font-semibold mt-1.5 truncate">
+                ${bestImproved ? escapeHtml(bestImproved.subject.name) : 'Dati insufficienti'}
+              </div>
+              <div class="text-xs font-semibold tabular-nums mt-0.5 text-emerald-600 dark:text-emerald-400">
+                ${bestImproved ? `${formatDelta(bestImproved.progress)} dal primo voto` : 'Servono almeno 2 voti in una materia'}
+              </div>
+            </div>
+
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-5">
+              <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Maggiore attenzione</div>
+              <div class="text-base font-semibold mt-1.5 truncate">
+                ${mostAttention ? escapeHtml(mostAttention.subject.name) : '—'}
+              </div>
+              <div class="text-xs tabular-nums mt-0.5 text-zinc-500 dark:text-zinc-400">
+                ${mostAttention ? `Media ${formatAvg(mostAttention.avg)} (Ob. ${formatGrade(mostAttention.subject.targetGrade)})` : ''}
+              </div>
+            </div>
+          </div>
+
+          <!-- Grafico generale -->
+          <div class="surface-card shadow-apple dark:shadow-apple-dark p-5 sm:p-6 space-y-3">
+            <h2 class="text-base font-semibold tracking-tight">Andamento generale nel tempo</h2>
+            ${renderMainTrendChart(state.grades, state.chartPeriod, 'stats_main')}
+          </div>
+
+          <!-- Confronto materie & Distribuzione voti -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-5 sm:p-6 space-y-4">
+              <h2 class="text-base font-semibold tracking-tight">Confronto medie tra materie</h2>
+              <div class="space-y-3">
+                ${perSubjectAnalysis.sort((a, b) => b.avg - a.avg).map((item) => {
+                  const pct = Math.max(0, Math.min(100, (item.avg / (Number(state.settings.maxGrade) || 10)) * 100));
+                  return `
+                    <div class="space-y-1">
+                      <div class="flex items-center justify-between text-xs">
+                        <span class="font-medium">${escapeHtml(item.subject.name)}</span>
+                        <span class="tabular-nums font-semibold text-indigo-600 dark:text-indigo-400">${formatAvg(item.avg)} <span class="text-zinc-400 font-normal">/ ob. ${formatGrade(item.subject.targetGrade)}</span></span>
+                      </div>
+                      <div class="w-full h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                        <div class="h-full rounded-full bg-indigo-600 dark:bg-indigo-400" style="width:${pct}%"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="surface-card shadow-apple dark:shadow-apple-dark p-5 sm:p-6 space-y-4">
+              <h2 class="text-base font-semibold tracking-tight">Distribuzione dei voti</h2>
+              <div class="h-48 flex items-end gap-2 pt-4">
+                ${buckets.map((b) => {
+                  const hPct = b.count > 0 ? Math.max(10, (b.count / maxBucketCount) * 100) : 2;
+                  return `
+                    <div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
+                      <span class="text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">${b.count > 0 ? b.count : ''}</span>
+                      <div class="w-full rounded-t-xl transition-all duration-300 ${
+                        b.count > 0 ? 'bg-indigo-600/85 dark:bg-indigo-400/85' : 'bg-zinc-200/60 dark:bg-zinc-800/60'
+                      }" style="height:${hPct}%"></div>
+                      <span class="text-xs font-medium tabular-nums text-zinc-600 dark:text-zinc-300">${b.label}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 11. NAVIGAZIONE, SHELL PRINCIPALE E RENDER LOOP
+    // =========================================================================
+    function navigateTab(tabName) {
+      state.activeTab = tabName;
+      if (tabName !== 'materie') {
+        state.selectedSubjectId = null;
+      }
+      activeTooltip = null;
+      saveState();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleQuickTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      state.theme = isDark ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+      render();
+    }
+
+    function renderNavIcon(tabId, active) {
+      const cls = `w-5 h-5 ${active ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-500 dark:text-zinc-400'}`;
+      switch (tabId) {
+        case 'home':
+          return `<svg class="${cls}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z"/></svg>`;
+        case 'materie':
+          return `<svg class="${cls}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>`;
+        case 'calendario':
+          return `<svg class="${cls}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg>`;
+        case 'statistiche':
+          return `<svg class="${cls}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>`;
+        default:
+          return '';
+      }
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      if (!app) return;
+
+      if (!state.onboardingCompleted) {
+        app.innerHTML = renderOnboarding();
+        bindOnboardingEvents();
+        return;
+      }
+
+      const navItems = [
+        { id: 'home', label: 'Home' },
+        { id: 'materie', label: 'Materie' },
+        { id: 'calendario', label: 'Calendario' },
+        { id: 'statistiche', label: 'Statistiche' }
+      ];
+
+      let mainContent = '';
+      switch (state.activeTab) {
+        case 'materie':
+          mainContent = renderMaterieView();
+          break;
+        case 'calendario':
+          mainContent = renderCalendarioView();
+          break;
+        case 'statistiche':
+          mainContent = renderStatisticheView();
+          break;
+        case 'home':
+        default:
+          mainContent = renderHomeView();
+          break;
+      }
+
+      const isDark = document.documentElement.classList.contains('dark');
+
+      app.innerHTML = `
+        <!-- Sidebar Desktop -->
+        <aside class="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-black/[0.06] dark:border-white/[0.07] bg-white/80 dark:bg-[#111114]/85 backdrop-blur-xl p-5 justify-between z-20">
+          <div class="space-y-7">
+            <div class="flex items-center gap-3 px-2">
+              <div class="w-9 h-9 rounded-2xl bg-indigo-600 flex items-center justify-center text-white font-semibold text-sm shadow-xs">
+                S
+              </div>
+              <div>
+                <div class="text-sm font-semibold tracking-tight">School Dashboard</div>
+                <div class="text-[11px] text-zinc-400 tabular-nums">A.S. ${escapeHtml(state.settings.schoolYear)}</div>
+              </div>
+            </div>
+
+            <nav class="space-y-1">
+              ${navItems.map((item) => {
+                const active = state.activeTab === item.id;
+                return `
+                  <button onclick="navigateTab('${item.id}')"
+                          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition ${
+                            active
+                              ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
+                              : 'text-zinc-600 dark:text-zinc-400 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
+                          }">
+                    ${renderNavIcon(item.id, active)}
+                    <span>${escapeHtml(item.label)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </nav>
+          </div>
+
+          <div class="space-y-2 pt-4 border-t border-black/[0.06] dark:border-white/[0.07]">
+            <button onclick="toggleQuickTheme()"
+                    class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition">
+              <span>Tema ${isDark ? 'Scuro' : 'Chiaro'}</span>
+              <span>${isDark ? '☾' : '☀'}</span>
+            </button>
+            <button onclick="openSettingsModal()"
+                    class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition">
+              <span>Impostazioni e backup</span>
+              <span>⚙</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- Area contenuto principale -->
+        <div class="flex-1 lg:pl-64 flex flex-col min-w-0">
+          <!-- Top bar mobile/tablet -->
+          <header class="lg:hidden sticky top-0 z-20 safe-top px-4 pb-3 bg-[#f5f5f7]/85 dark:bg-[#0b0b0d]/85 backdrop-blur-xl border-b border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-xl bg-indigo-600 text-white text-xs font-semibold flex items-center justify-center">S</span>
+              <span class="text-sm font-semibold tracking-tight">School PWA</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="toggleQuickTheme()" aria-label="Cambia tema"
+                      class="p-2 rounded-xl bg-white/80 dark:bg-[#151518] border border-black/[0.07] dark:border-white/[0.08] text-xs">
+                ${isDark ? '☾' : '☀'}
+              </button>
+              <button onclick="openSettingsModal()" aria-label="Impostazioni"
+                      class="p-2 rounded-xl bg-white/80 dark:bg-[#151518] border border-black/[0.07] dark:border-white/[0.08] text-xs">
+                ⚙
+              </button>
+            </div>
+          </header>
+
+          <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 safe-main-bottom">
+            ${mainContent}
+          </main>
+        </div>
+
+        <!-- Bottom Navigation su smartphone/tablet -->
+        <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 safe-bottom-nav pt-2 px-3 bg-white/90 dark:bg-[#121216]/92 backdrop-blur-xl border-t border-black/[0.07] dark:border-white/[0.08]">
+          <div class="max-w-md mx-auto grid grid-cols-4 gap-1">
+            ${navItems.map((item) => {
+              const active = state.activeTab === item.id;
+              return `
+                <button onclick="navigateTab('${item.id}')"
+                        class="flex flex-col items-center justify-center py-1.5 rounded-2xl transition ${
+                          active ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-500 dark:text-zinc-400'
+                        }">
+                  ${renderNavIcon(item.id, active)}
+                  <span class="text-[11px] font-medium mt-1">${escapeHtml(item.label)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </nav>
+      `;
+
+      // Se siamo nel dettaglio di una materia, inizializza il simulatore voti
+      if (state.activeTab === 'materie' && state.selectedSubjectId) {
+        recalculateSimulator(state.selectedSubjectId);
+      }
+    }
+
+    // Ascolta cambio tema di sistema se impostato su 'system'
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if (state.theme === 'system') {
+          applyTheme();
+          render();
+        }
+      });
+    }
+
+    // Avvio iniziale
+    applyTheme();
+    setupPWA();
+    render();
+  </script>
+</body>
+</html>
