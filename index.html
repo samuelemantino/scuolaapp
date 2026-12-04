@@ -280,7 +280,7 @@
           schoolYear: getCurrentSchoolYearLabel(),
           minGrade: 1,
           maxGrade: 10,
-          defaultWeight: 1
+          defaultWeight: 100
         },
         subjects: [], // { id, name, targetGrade, note }
         grades: [],   // { id, subjectId, value, weight, date, type, topic, description, comment }
@@ -300,10 +300,15 @@
         if (!raw) return createDefaultState();
         const parsed = JSON.parse(raw);
         const def = createDefaultState();
+        const mergedSettings = { ...def.settings, ...(parsed.settings || {}) };
+        // Normalizza eventuali vecchi pesi predefiniti troppo bassi se non impostati su scala 0-100
+        if (parsed.settings && typeof parsed.settings.defaultWeight === 'number' && parsed.settings.defaultWeight <= 0) {
+          mergedSettings.defaultWeight = 100;
+        }
         return {
           ...def,
           ...parsed,
-          settings: { ...def.settings, ...(parsed.settings || {}) },
+          settings: mergedSettings,
           subjects: Array.isArray(parsed.subjects) ? parsed.subjects : [],
           grades: Array.isArray(parsed.grades) ? parsed.grades : [],
           events: Array.isArray(parsed.events) ? parsed.events : []
@@ -479,6 +484,7 @@
 
     /**
      * Formula media ponderata: somma(voto * peso) / somma(pesi)
+     * Scala pesi valida: 0..100 (un peso pari a 0 non incide sul denominatore ma è valido nella scala 0-100).
      */
     function calculateWeightedAverage(gradesList) {
       if (!Array.isArray(gradesList) || gradesList.length === 0) return null;
@@ -487,7 +493,7 @@
       for (const g of gradesList) {
         const val = Number(g.value);
         const weight = Number(g.weight);
-        if (!isNaN(val) && !isNaN(weight) && weight > 0) {
+        if (!isNaN(val) && !isNaN(weight) && weight >= 0 && weight <= 100) {
           weightedSum += val * weight;
           totalWeight += weight;
         }
@@ -524,19 +530,22 @@
       let pSum = 0;
       for (const g of sortedGrades) {
         const val = Number(g.value);
-        const w = Number(g.weight) > 0 ? Number(g.weight) : 1;
+        const rawW = Number(g.weight);
+        const w = (!isNaN(rawW) && rawW >= 0 && rawW <= 100) ? rawW : 100;
         wSum += val * w;
         pSum += w;
-        series.push({
-          id: g.id,
-          date: g.date,
-          label: formatItalianDate(g.date),
-          avg: wSum / pSum,
-          gradeValue: val,
-          weight: w,
-          type: g.type,
-          topic: g.topic || ''
-        });
+        if (pSum > 0) {
+          series.push({
+            id: g.id,
+            date: g.date,
+            label: formatItalianDate(g.date),
+            avg: wSum / pSum,
+            gradeValue: val,
+            weight: w,
+            type: g.type,
+            topic: g.topic || ''
+          });
+        }
       }
       return series;
     }
@@ -581,7 +590,7 @@
     /**
      * Simulatore voti futuri per raggiungere un voto obiettivo.
      * Dati: somma pesata attuale (W_cur), somma pesi attuale (P_cur), obiettivo (T),
-     * numero N di valutazioni future, peso wFuture (può essere singolo numero o array di lunghezza N),
+     * numero N di valutazioni future, peso wFuture su scala 0-100 (singolo numero o array di lunghezza N),
      * voto massimo consentito (maxGrade).
      */
     function simulateTargetGrades(currentGrades, targetGrade, futureCount, futureWeights, maxGrade) {
@@ -593,7 +602,8 @@
       let currentTotalWeight = 0;
       for (const g of currentGrades) {
         const v = Number(g.value);
-        const w = Number(g.weight) > 0 ? Number(g.weight) : 1;
+        const rawW = Number(g.weight);
+        const w = (!isNaN(rawW) && rawW >= 0 && rawW <= 100) ? rawW : 100;
         if (!isNaN(v)) {
           currentWeightedSum += v * w;
           currentTotalWeight += w;
@@ -601,11 +611,31 @@
       }
 
       const weightsArr = Array.isArray(futureWeights)
-        ? futureWeights.map((w) => (Number(w) > 0 ? Number(w) : 1))
-        : Array.from({ length: n }, () => (Number(futureWeights) > 0 ? Number(futureWeights) : 1));
+        ? futureWeights.map((w) => {
+            const num = Number(w);
+            return (!isNaN(num) && num >= 0 && num <= 100) ? num : 100;
+          })
+        : Array.from({ length: n }, () => {
+            const num = Number(futureWeights);
+            return (!isNaN(num) && num >= 0 && num <= 100) ? num : 100;
+          });
 
       const futureTotalWeight = weightsArr.reduce((a, b) => a + b, 0);
       const combinedWeight = currentTotalWeight + futureTotalWeight;
+
+      if (futureTotalWeight <= 0 || combinedWeight <= 0) {
+        const curAvg = currentTotalWeight > 0 ? currentWeightedSum / currentTotalWeight : null;
+        return {
+          n,
+          target,
+          currentAvg: curAvg,
+          requiredUniform: null,
+          maxPossibleAvg: curAvg,
+          isReachable: curAvg !== null && curAvg >= target,
+          isAlreadyMet: curAvg !== null && curAvg >= target,
+          combinations: []
+        };
+      }
 
       // Voto medio uniforme necessario nelle N verifiche future:
       // (currentWeightedSum + requiredUniform * futureTotalWeight) / combinedWeight = target
@@ -1051,7 +1081,7 @@
                     </select>
                     <input type="number" step="0.25" id="onb-first-grade-val" placeholder="Voto (es. 8.5)"
                            class="px-3 py-2 rounded-xl bg-white dark:bg-[#151518] border border-black/10 dark:border-white/10 text-sm tabular-nums" />
-                    <input type="number" step="0.25" id="onb-first-grade-weight" placeholder="Peso (es. 1)" value="1"
+                    <input type="number" step="1" min="0" max="100" id="onb-first-grade-weight" placeholder="Peso 0-100 (es. 100)" value="100"
                            class="px-3 py-2 rounded-xl bg-white dark:bg-[#151518] border border-black/10 dark:border-white/10 text-sm tabular-nums" />
                   </div>
                 </div>
@@ -1088,7 +1118,8 @@
 
         if (subjSelect && gradeInput && gradeInput.value !== '') {
           const val = Number(gradeInput.value);
-          const weight = Number(weightInput?.value) > 0 ? Number(weightInput.value) : 1;
+          const rawWeight = Number(weightInput?.value);
+          const weight = (!isNaN(rawWeight) && rawWeight >= 0 && rawWeight <= 100) ? rawWeight : 100;
           if (!isNaN(val)) {
             state.grades.push({
               id: uid(),
@@ -1840,8 +1871,8 @@
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Peso singola verifica futura</label>
-                <input type="number" step="0.25" min="0.25" id="sim-weight" value="${state.settings.defaultWeight || 1}"
+                <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Peso singola verifica futura (0–100)</label>
+                <input type="number" step="1" min="0" max="100" id="sim-weight" value="${Math.min(100, Math.max(0, Number(state.settings.defaultWeight) || 100))}"
                        oninput="recalculateSimulator('${subj.id}')"
                        class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm tabular-nums" />
               </div>
@@ -1941,7 +1972,13 @@
 
       const sGrades = state.grades.filter((g) => g.subjectId === subjectId);
       const count = Number(document.getElementById('sim-count')?.value) || 1;
-      const weight = Number(document.getElementById('sim-weight')?.value) || 1;
+      const weightInputEl = document.getElementById('sim-weight');
+      const rawWeight = Number(weightInputEl?.value);
+      if (weightInputEl && !isNaN(rawWeight) && (rawWeight < 0 || rawWeight > 100)) {
+        const clamped = Math.max(0, Math.min(100, rawWeight));
+        weightInputEl.value = clamped;
+      }
+      const weight = (!isNaN(rawWeight) && rawWeight >= 0 && rawWeight <= 100) ? rawWeight : 100;
       const simTarget = Number(document.getElementById('sim-target')?.value) || Number(subj.targetGrade) || 8;
       const maxGrade = Number(state.settings.maxGrade) || 10;
 
@@ -1952,7 +1989,7 @@
           <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 space-y-1">
             <div class="text-sm font-semibold">Obiettivo non raggiungibile con questi vincoli</div>
             <p class="text-xs opacity-90 tabular-nums">
-              Anche ottenendo il voto massimo (${formatGrade(maxGrade)}) in ${count} ${count === 1 ? 'verifica' : 'verifiche'} con peso ${formatGrade(weight)}, la media massima raggiungibile sarebbe ${formatAvg(res.maxPossibleAvg)} (sotto l'obiettivo ${formatGrade(simTarget)}). Prova ad aumentare il numero di verifiche o il peso.
+              Anche ottenendo il voto massimo (${formatGrade(maxGrade)}) in ${count} ${count === 1 ? 'verifica' : 'verifiche'} con peso ${formatGrade(weight)} (su 100), la media massima raggiungibile sarebbe ${formatAvg(res.maxPossibleAvg)} (sotto l'obiettivo ${formatGrade(simTarget)}). Prova ad aumentare il numero di verifiche o il peso (fino a 100).
             </p>
           </div>
         `;
@@ -2111,8 +2148,8 @@
                      class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm tabular-nums" />
             </div>
             <div>
-              <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Peso</label>
-              <input type="number" step="0.25" min="0.1" id="grade-weight" value="${existing ? existing.weight : (state.settings.defaultWeight || 1)}" required
+              <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Peso (0–100)</label>
+              <input type="number" step="1" min="0" max="100" id="grade-weight" value="${existing ? existing.weight : (state.settings.defaultWeight || 100)}" required
                      class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-black/10 dark:border-white/10 text-sm tabular-nums" />
             </div>
             <div>
@@ -2158,8 +2195,8 @@
           const description = document.getElementById('grade-desc').value.trim();
           const comment = document.getElementById('grade-comment').value.trim();
 
-          if (isNaN(value) || isNaN(weight) || weight <= 0) {
-            showToast('Inserisci un voto e un peso validi.', 'error');
+          if (isNaN(value) || isNaN(weight) || weight < 0 || weight > 100) {
+            showToast('Inserisci un voto valido e un peso compreso tra 0 e 100.', 'error');
             return;
           }
 
